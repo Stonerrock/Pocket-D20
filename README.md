@@ -10,36 +10,37 @@ Du kannst die fertige Firmware ohne ESP-IDF direkt per USB-C im Browser installi
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
-Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.1.0**) liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
+Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.2.0**) liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
-Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit globaler **DE / EN Sprachumschaltung**, **synthetischer Audio-Engine inkl. 15 eigener Hintergrundmelodien, Musik-Toggle & Lautstärkeregelung** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Spielstände-Reset** und **14 vollwertigen Apps**:
+Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, eigener **Einstellungs-Kachel** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **synthetischer Audio-Engine inkl. 15 eigener Hintergrundmelodien & 30 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **15 Apps (14 Spiele + Einstellungen)**:
 
 1. **Dungeon D20** – Rundenbasierter D&D-W20-Dungeon-Crawler
 2. **Würfel-Beutel / Dice Bag** – Polyedrischer Tabletop-Würfler (W4 bis W100) mit Animation, Highlights und Verlauf
 3. **Magic 8-Ball** – Schüttel-Orakel über den Bewegungssensor mit 156 zweisprachigen Antworten
-4. **Katakomben-Labyrinth / Catacomb Maze** – RPG-Neigungs-Labyrinth (6 Level) mit Münzen, Fallen, Tränken & Bestzeit
-5. **Schlossknacker / Lockpick Ring** – 25-stufiges Schatztruhen-Timing-Minigame mit 3–5 Pins, voller Touch-Breite, Zeitbonus & Top-5-Rangliste
-6. **Pocket Kaiser** – Rundenbasierte Reichsverwaltung mit 1-%-Steuern, Alterung & Sterblichkeit ab 21 & Top-5-Rangliste
+4. **Katakomben-Labyrinth / Catacomb Maze** – RPG-Neigungs-Labyrinth (6 Level) mit Münzen, Fallen, Tränken, Level-Countdown, Restzeit-Punkten & Highscore
+5. **Schlossknacker / Lockpick Ring** – 25-stufiges Schatztruhen-Timing-Minigame mit 3–5 Pins, voller Touch-Breite, Pin-Einrast-Sound, Zeitbonus & Top-5-Rangliste
+6. **Pocket Kaiser** – Rundenbasierte Reichsverwaltung mit 1-%-Steuern, Alterung & Sterblichkeit ab 21, In-Game-Reset & Top-5-Rangliste
 7. **Tavernen-Puck / Tavern Puck** – Runen-Airhockey auf dem Holztisch mit Finger-Offset & fairer KI
 8. **Schwert-Spott / Sword Quip** – Beleidigungs-Schwertduell gegen 3 Tavernen-Gegner mit 12 DE/EN-Spruchpaaren
 9. **Mini-Goblins / Mini Goblins** – 1-Bildschirm-Puzzle mit 3 Leveln (*Brücke, Graben, Stopper, Schirm*)
-10. **Schild-Duell / Shield Duel** – Ritter-Schildkampf per Neigung inkl. Zero-Kalibrierung
+10. **Schild-Duell / Shield Duel** – Ritter-Schildkampf per Neigung inkl. Nullpunkt-Kalibrierung
 11. **Runen-Schmiede / Rune Forge** – 15-stufiges Amboss-Timing-Spiel (Eisen-Dolch bis Mythische Runenklinge) & Top-5-Rangliste
-12. **Alchemie-Kessel / Alchemy Cauldron** – Tränke durch Kippen exakt abmessen (Tippen wechselt Zutat, Explosionsgefahr!) & Top-5-Rangliste
-13. **Bogen-Turnier / Archery Duel** – Runde Zielscheibe mit Fadenkreuz & Wind-Ausgleich (5 Pfeile) & Top-5-Rangliste
+12. **Alchemie-Kessel / Alchemy Cauldron** – Nachtschatten-Gift, Drachensäure & Quecksilber durch Kippen exakt abmessen (Tippen wechselt Zutat, Häkchen-Status & automatisches Brauen) & Top-5-Rangliste
+13. **Bogen-Turnier / Archery Duel** – Runde Zielscheibe mit unruhigem Fadenkreuz, 2D-Wind (5 Pfeile) & Top-5-Rangliste
 14. **Katakomben-Flucht / Rune Dodger** – Action-Arena mit Feuerbällen, Münzen & Überlebens-Highscore
+15. **Einstellungen / Settings** – Zentrale Geräte-Einstellungen für Sprache (DE/EN), Musik, Ton/SFX, Lautstärke & Display-Helligkeit
 
 ---
 
 ## Apps & Features im Überblick
 
 ### Hauptmenü (Swipe-Karussell)
-- **Modulares App-Host-System** ([app_host.h](device/main/app_host.h), [ui.c](device/main/ui.c)) – neue Apps lassen sich über einen Eintrag in `k_apps[]` ergänzen. Navigation rein per **Swipe** (links/rechts) durch ein einheitliches 3-Karten-Karussell mit Seiten-Punkten und **zweistufigem Starten** (**1. Tippen** = Gold-Auswahl, **2. Tippen** = Start).
+- **Modulares App-Host-System** ([app_host.h](device/main/app_host.h), [ui.c](device/main/ui.c)) – neue Apps lassen sich über einen Eintrag in `k_apps[]` ergänzen. Navigation rein per **Swipe** (links/rechts) durch ein einheitliches 3-Karten-Karussell mit großen **`304×200`-Kacheln**, Seiten-Punkten und **zweistufigem Starten** (**1. Tippen** = Gold-Auswahl, **2. Tippen** = Start).
 - **Globale Akku-Anzeige (AXP2101)** ([pmic_axp2101.h](device/main/pmic_axp2101.h), [pmic_axp2101.c](device/main/pmic_axp2101.c)) – kompakte Pill mit Ladebalken, Prozentwert, Ladestatus (`+`) bzw. `USB` ohne Akku, sichtbar im Launcher und oben rechts in jeder App.
-- **Dimmen & echter ESP32-S3 Light Sleep** – nach **1 Minute** Inaktivität dimmt das AMOLED auf 20 % und die Musik wird sanft auf ~28 % abgesenkt; nach **3 Minuten** schaltet die Musik ab und der ESP32-S3 geht in **Light Sleep** (RAM & Spielzustand bleiben komplett erhalten). **Aufwecken rein per Touch** auf das Display (CST9217 Touch-IRQ `GPIO11`), ohne versteckte Tasten drücken zu müssen.
-- **Sprache, Musik, Lautstärke & Reset** – direkt unter dem Karussell: **`Sprache: DE/EN`** (`pocket_cfg/lang`), getrennter **`Musik: AN/AUS`**-Schalter (`pocket_cfg/bgm`), **`-` / `Ton: XX%` / `+`** (`pocket_cfg/snd`, `pocket_cfg/vol`) sowie **`Reset`** mit Sicherheitsabfrage (*Ja / Nein*), um alle Spielstände & Highscores sauber zu löschen (Einstellungen bleiben erhalten).
+- **Dimmen & echter ESP32-S3 Light Sleep** – nach **1 Minute** Inaktivität dimmt das AMOLED proportional zur eingestellten Helligkeit (~20 %, mind. 8 %) und die Musik wird sanft auf ~28 % abgesenkt; nach **3 Minuten** schaltet die Musik ab und der ESP32-S3 geht in **Light Sleep** (RAM & Spielzustand bleiben komplett erhalten). **Aufwecken rein per Touch** auf das Display (CST9217 Touch-IRQ `GPIO11`), ohne versteckte Tasten drücken zu müssen.
+- **Zentrale Einstellungen & kontextabhängiger Reset** – Sprache (`pocket_cfg/lang`), Musik-Schalter (`pocket_cfg/bgm`), Ton/SFX & Lautstärke (`pocket_cfg/snd`, `pocket_cfg/vol`) sowie **Display-Helligkeit** (`pocket_cfg/bright`, `20–100 %`) sitzen sauber gebündelt in der **Einstellungen**-Kachel. Im Hauptmenü erscheint der **`Reset`**-Button (mit Sicherheitsabfrage *Ja / Nein*) nur bei Apps mit gespeicherten Daten und löscht gezielt nur den Spielstand dieser einen App.
 - **Navigation**: Touch-Steuerung (`LV_EVENT_PRESSED`) sowie Seitentasten (`BOOT` / `PWR`). Rückkehr ins Hauptmenü aus jeder App per **`< Menue` / `< Menu`**-Button oben oder **langes Drücken der `BOOT`-Taste (~800 ms)**.
-- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z` / `0–9`) für Lockpick-Ring und Pocket Kaiser.
+- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z`, `0–9`, `.` und Leerzeichen) für Lockpick-Ring, Pocket Kaiser, Runen-Schmiede, Alchemie-Kessel, Bogen-Turnier und Katakomben-Flucht.
 
 ### 1. Dungeon D20 (`dungeon.h/.c`, `dungeon_app.h/.c`)
 - **Charakterwahl**: 4 Rassen (*Mensch/Human, Ork/Orc, Elf, Untoter/Undead*) × 4 Klassen (*Krieger/Warrior, Jäger/Ranger, Magier/Mage, Schurke/Rogue*) mit Rassen-/Klassenboni, Live-Stat-Vorschau (`HP / AC / +ATK`) und Paper-Doll-Vorschau.
@@ -61,17 +62,17 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 - **3 Modi**: **Orakel / Oracle** (mit Common, Rare, Legendary inkl. Gold-Funken, Glitch-Effekt und Secret Easter Eggs), **Klassik / Classic** (die 20 klassischen Magic-8-Ball-Antworten) und **Roast** (mit eigenem Roast-Design).
 - **156 zweisprachige Antworten (DE / EN)**: Direkt an die globale NVS-Sprache gekoppelt (inkl. schnellem `DE`/`EN`-Umschalter am unteren Rand).
 - **Animationen & Effekte**: 5 Raritäts-Dreiecke, 16-Frame-Taumelwürfel, aufsteigende Blasen, goldene Legendary-Funken sowie mystischer Chime bzw. Legendary-Arpeggio beim Aufdecken der Antwort.
-- **Kompakte Assets ohne SD-Karte**: Alle 26 hochauflösenden Original-Grafiken liegen zlib-komprimiert (~355 KB) im internen 16-MB-Flash (`device/main/embed_m8/*.imgz`) und werden beim Öffnen der App bedarfsgerecht in PSRAM entpackt und beim Verlassen wieder freigegeben.
+- **Kompakte interne Flash-Assets**: Alle 26 hochauflösenden Original-Grafiken liegen zlib-komprimiert (~355 KB) im internen 16-MB-Flash (`device/main/embed_m8/*.imgz`) und werden beim Öffnen der App bedarfsgerecht in PSRAM entpackt und beim Verlassen wieder freigegeben.
 
 ### 4. Katakomben-Labyrinth / Catacomb Maze (`maze_app.h/.c`)
 - **Dunkler Katakomben-Look**: Prozedural gerenderte runde 340×340-Steinarena in PSRAM mit Runen-Ringen, 3D-beveled Steinmauern, Goldnieten an den Toren, Schlagschatten und leuchtender Kristallkugel.
 - **6 handgefertigte Level**: *Vorhof der Runen*, *Halle der Klingen*, *Schatzkammer*, *Abgrund-Spirale*, *Krypta des Wächters* und *Thronsaal des Lichts* — alle Fallen sind sauber von den Wänden abgesetzt und alle Level inkl. Münzen & Tränken sicher lösbar.
-- **Steuerung & RPG-Elemente**: Flüssige 50-Hz-Neigungssteuerung über den **QMI8658**-Sensor inkl. **`Null` / `Zero`-Kalibrierung** für bequeme Handhaltung, 3 Herzen, Goldmünzen, Heiltränke, Stachel-/Abgrund-Fallen, pulsierendes Portal, Timer sowie NVS-Speicherung (`pocket_maze`) von Bestzeit, Highscore-Gold & Gesamt-Gold.
+- **Steuerung & RPG-Elemente**: Flüssige 50-Hz-Neigungssteuerung über den **QMI8658**-Sensor inkl. **`Null` / `Zero`-Kalibrierung**, 3 Herzen, Goldmünzen (`+25 P`), Heiltränke (`+50 P` bei vollen Herzen), Stachel-/Abgrund-Fallen, pulsierendes Portal (`100 × Level + 10 × Restsekunden`), fairer **Level-Countdown** (`35–75 s`, ab `≤ 10 s` rot, bei `0:00` Game Over) sowie NVS-Speicherung (`pocket_maze`) von Highscore (`best_score`), Bestzeit & Gold.
 - **Soundeffekte**: Dezentes Stein-Klacken beim Wandabprall, tiefes „Plopp“/Schadensgeräusch bei Fallen, Münz-Klingeln, Trank-Sound, Game Over und magischer Portal-Chime.
 
 ### 5. Schlossknacker / Lockpick Ring (`lockpick_app.h/.c`)
 - **Schatztruhen-Look**: Dunkler Eisen-/Bronze-Tresor mit bis zu **5 konzentrischen Schloss-Ringen**, goldenem Sweet-Spot-Bogen, rotierendem Marker und zentralem Schlüsselloch-Medaillon.
-- **Mehrstufiges Timing-Gameplay & Zeitbonus**: Tippe irgendwo auf das Display (oder drücke `PWR`), sobald der Marker den goldenen Bereich trifft. Mit jedem Pin und jeder Truhe wechseln Richtung & Position, das Tempo steigt und der Sweet-Spot wird schmaler. Schnelleres Knacken bringt bis zu **+25 Zeitbonus-Punkte** pro Truhe (`Basis + Zeitbonus`).
+- **Mehrstufiges Timing-Gameplay & Zeitbonus**: **25 Level** mit voller Touch-Breite — tippe irgendwo auf dem Display (oder drücke `PWR`), sobald der Marker den goldenen Bereich trifft. Jeder Pin rastet mit klarem metallischem Klick-/Ping-Sound ein. Mit jedem Pin und jeder Truhe wechseln Richtung & Position, das Tempo steigt und der Sweet-Spot wird schmaler. Schnelleres Knacken bringt **Zeitbonus-Punkte** pro Truhe (`Basis + Zeitbonus`).
 - **Dietriche & Top-5-Rangliste**: 3 Dietriche pro Truhe; bei 0 ist das Schloss verriegelt. Top-5-Platzierungen öffnen ein **4-stelliges Buchstaben-Rad** (`A–Z`/`0–9`), gespeichert in NVS (`pocket_lock`), jederzeit über **`Top 5`** einsehbar.
 
 ### 6. Pocket Kaiser (`kaiser_app.h/.c`)
@@ -88,7 +89,22 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 - **1-Bildschirm-Puzzle**: 3 kompakte Level (*Die Schlucht*, *Tiefer Schacht*, *Katakomben*) auf einem `14×8`-Blockraster. Rette die Goblins vom Portal zur Schatztruhe mithilfe der Werkzeuge **Brücke, Graben, Stopper & Schirm** (inkl. großzügigem Tipp-Radius & Smart-Brücke/-Graben, NVS `pocket_goblin`).
 
 ### 10. Schild-Duell / Shield Duel (`tilt_pong_app.h/.c`)
-- **IMU-Ping-Pong**: RPG-Pong mit Steuerung über den **QMI8658-Neigungssensor** (inkl. `Null`/`Zero`-Kalibrierung), fairer KI, erstem Team auf 5 Tore und NVS-Siegesserie (`pocket_tpong`).
+- **Neigungs-Pong**: Ritter-Schildkampf mit Steuerung über den **QMI8658-Neigungssensor** (inkl. `Null`/`Zero`-Kalibrierung), fairer KI, erstem Team auf 5 Tore und NVS-Siegesserie (`pocket_tpong`).
+
+### 11. Runen-Schmiede / Rune Forge (`forge_app.h/.c`)
+- **15-stufiges Amboss-Timing**: Schmiede Waffen vom Eisen-Dolch bis zur Mythischen Runenklinge mit schneller werdendem Funken, schmalerer Gold-Zone, Amboss-Klang & **Top-5-Rangliste** (`pocket_forge`).
+
+### 12. Alchemie-Kessel / Alchemy Cauldron (`alchemy_app.h/.c`)
+- **Trank-Braukunst per Kippen**: Messe **Nachtschatten-Gift** (Grün), **Drachensäure** (Rot) und **Quecksilber** (Violett/Blau) exakt ab (Tippen wechselt zur nächsten offenen Zutat, Explosionsgefahr bei Überfüllung!). Fertige Gläser erhalten ein **Häkchen-Badge**; sind alle 3 abgeschlossen, braut der Kessel **automatisch** (`pocket_alch`, **Top-5-Rangliste**).
+
+### 13. Bogen-Turnier / Archery Duel (`archery_app.h/.c`)
+- **Zielscheibe & 2D-Wind**: Ziele mit dem **QMI8658-Neigungssensor** (inkl. Hand-Schwanken, Arm-Ermüdung & Feder-Trägheit), gleiche den **2D-Wind** aus und schieße 5 Pfeile pro Runde auf das enge 10-Punkte-Zentrum (`pocket_arch`, **Top-5-Rangliste**).
+
+### 14. Katakomben-Flucht / Rune Dodger (`dodger_app.h/.c`)
+- **Survival-Arena**: Weiche per Neigung immer schnelleren Feuerbällen im runden Kreis aus und sammle Goldmünzen für die **Top-5-Rangliste** (`pocket_dodge`).
+
+### 15. Einstellungen / Settings (`settings_app.h/.c`)
+- **Zentrale Geräte-Optionen**: Sprache (`DE / EN`), Musik (`AN / AUS`), Ton/SFX (`AN / AUS`), Lautstärke (`0–100 %` in 20-%-Stufen) und **Display-Helligkeit (`20–100 %`)**, alle dauerhaft in NVS (`pocket_cfg`) gespeichert.
 
 ### Synthetisches Audio- & Musik-System (`app_audio.h/.c`)
 - Nutzt den eingebauten **ES8311 DAC** und **NS4150B-Verstärker** über `bsp_audio_codec_speaker_init()` (I2S1, 22050 Hz, 16-bit Mono) in einem eigenen, auf **Core 1** gepinnten FreeRTOS-Task (`app_sfx`, Priorität 6) mit **Echtzeit-Software-Mixing** (BGM + 2 parallele SFX-Stimmen).
@@ -103,8 +119,8 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 | MCU | ESP32-S3R8, 240 MHz, 16 MB Flash, 8 MB Octal PSRAM | Firmware, LVGL 9, PSRAM-Asset-Entpacken |
 | Display | CO5300 QSPI AMOLED, 466×466 rund | Launcher, Sprites, Animationen |
 | Touch | CST9217 (I2C, `0x5A`) | Alle Touch-Buttons (`LV_EVENT_PRESSED`) |
-| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze & Schild-Duell |
-| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 26 SFX + 11 Chiptune-BGM-Loops (Core 1) |
+| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Schild-Duell, Alchemie-Kessel, Bogen-Turnier & Katakomben-Flucht |
+| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 30 SFX + 15 Chiptune-BGM-Loops (Core 1) |
 | Tasten | `BOOT` (`GPIO0`), `PWR` (TCA9554 P4) | Schnellsteuerung & langes `BOOT` = Hauptmenü |
 | Power | AXP2101 PMIC (I2C, `0x34`) | Live-Akkustand, Ladeerkennung & USB-Status |
 | RTC / SD | PCF85063, microSD (1-bit SDMMC) | Hardware auf dem Board vorhanden |
