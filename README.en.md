@@ -10,7 +10,7 @@ You can install the ready-to-run firmware over USB-C directly from your browser 
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
-The static page files and the merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.2.0**) live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
+The static page files and the merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.3.0**) live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
 The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **large app cards**, a permanently **golden Settings tile** (DE/EN, music, sound, volume & display brightness), **synthesized audio with 20 original background music loops & 40 SFX** (via the built-in ES8311 speaker), an **AXP2101 battery indicator**, **real ESP32-S3 light sleep (3 min, touch-only wake)**, **contextual per-game save reset**, and **20 apps (19 games + Settings)**:
 
@@ -121,7 +121,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, reference repo [`Sto
 - **Hold-to-rise cavern flyer**: Hold to rise with wing-flap SFX & fire tail, release to descend. Scrolling rock pillars (`+10 pts`), gleaming gold coins (`+15 pts`), rising speed & **Top-5 leaderboard** (`pocket_dragon`).
 
 ### 19. Oracle Cast / Bleigießen (`lead_pouring_app.h/.c`)
-- **4-phase New Year oracle**: Melt metal over a flickering candle → **tilt & pour** → realistic **sizzle SFX & rising steam** → one of **18 shiny metallic figures** with a playful DE/EN fortune and instant *“Cast Again”* button.
+- **4-phase New Year oracle**: Melt metal over a flickering candle → **tilt down & pour** → realistic **sizzle SFX & rising steam** → one of **18 shiny metallic figures** with a playful DE/EN fortune and instant *“Cast Again”* button.
 
 ### 20. Settings / Einstellungen (`settings_app.h/.c`)
 - **Golden device tile**: Permanently highlighted in gold inside the carousel; controls language (`EN / DE`), music (`ON / OFF`), sound/SFX (`ON / OFF`), volume (`0–100%` in 20% steps), and **display brightness (`20–100%`)**, persisted in NVS (`pocket_cfg`).

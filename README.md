@@ -10,7 +10,7 @@ Du kannst die fertige Firmware ohne ESP-IDF direkt per USB-C im Browser installi
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
-Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.2.0**) liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
+Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.3.0**) liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
 Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, dauerhaft **goldener Einstellungs-Kachel** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **synthetischer Audio-Engine inkl. 20 eigener Hintergrundmelodien & 40 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **20 Apps (19 Spiele + Einstellungen)**:
 
@@ -121,7 +121,7 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 - **Hold-to-Rise-Höhlenflug**: Gedrückt halten = sanftes Steigen mit Flügelschlag-Sound & Feuer-Schweif, Loslassen = Sinkflug. Scrollende Felssäulen (`+10 P`), funkelnde Goldmünzen (`+15 P`), steigendes Tempo & **Top-5-Rangliste** (`pocket_dragon`).
 
 ### 19. Bleigießen / Oracle Cast (`lead_pouring_app.h/.c`)
-- **4-Phasen-Silvester-Orakel**: Metall über der flackernden Kerze schmelzen → **kippen & gießen** → realistisches **Zisch-Geräusch & Dampf** → eine von **18 metallisch glänzenden Figuren** mit witziger DE/EN-Neujahrsdeutung & direktem *„Nächster Guss“*-Button.
+- **4-Phasen-Silvester-Orakel**: Metall über der flackernden Kerze schmelzen → **nach unten kippen & gießen** → realistisches **Zisch-Geräusch & Dampf** → eine von **18 metallisch glänzenden Figuren** mit witziger DE/EN-Neujahrsdeutung & direktem *„Nächster Guss“*-Button.
 
 ### 20. Einstellungen / Settings (`settings_app.h/.c`)
 - **Goldene Geräte-Kachel**: Dauerhaft gold hervorgehoben im Launcher; steuert Sprache (`DE / EN`), Musik (`AN / AUS`), Ton/SFX (`AN / AUS`), Lautstärke (`0–100 %` in 20-%-Stufen) und **Display-Helligkeit (`20–100 %`)**, gespeichert in NVS (`pocket_cfg`).
