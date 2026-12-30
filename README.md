@@ -12,7 +12,7 @@ Du kannst die fertige Firmware ohne ESP-IDF direkt per USB-C im Browser installi
 
 Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.2.0**) liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
-Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, eigener **Einstellungs-Kachel** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **synthetischer Audio-Engine inkl. 18 eigener Hintergrundmelodien & 38 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **18 Apps (17 Spiele + Einstellungen)**:
+Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, dauerhaft **goldener Einstellungs-Kachel** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **synthetischer Audio-Engine inkl. 20 eigener Hintergrundmelodien & 40 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **20 Apps (19 Spiele + Einstellungen)**:
 
 1. **Dungeon D20** – Rundenbasierter D&D-W20-Dungeon-Crawler
 2. **Würfel-Beutel / Dice Bag** – Polyedrischer Tabletop-Würfler (W4 bis W100) mit Animation, Highlights und Verlauf
@@ -30,8 +30,10 @@ Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit
 14. **Katakomben-Flucht / Rune Dodger** – Action-Arena mit Feuerbällen, Münzen & Überlebens-Highscore
 15. **Runen-Echo / Rune Echo** – Solo-Highscore & Weitergeben (2–6 Spieler) mit 6 leuchtenden Runen & eigenen Synth-Tönen
 16. **Instabiler Kristall / Unstable Orb** – Pass-and-Play / Heiße Kartoffel (2–6 Spieler) mit 4 Blitz-Mini-Aufgaben & Countdown-Explosion
-17. **Runen-Kugeln / Rune Orbs** – Kugel-Geschicklichkeitsspiel (Level 1–7 + Endlos) im Stil eines Seifenblasen-Deckels mit Countdown & Top-5-Rangliste
-18. **Einstellungen / Settings** – Zentrale Geräte-Einstellungen für Sprache (DE/EN), Musik, Ton/SFX, Lautstärke & Display-Helligkeit
+17. **Runen-Kugeln / Rune Orbs** – 15-stufiges Kugel-Geschicklichkeitsspiel (Seifenblasen-Deckel) mit glühendem Gefahren-Rand ab L8, Säulen, Countdown & Top-5-Rangliste
+18. **Drachenflug / Dragon Flight** – Hold-to-Rise-Höhlenflug mit scrollenden Felssäulen, Goldmünzen & Top-5-Rangliste
+19. **Bleigießen / Oracle Cast** – Interaktives Silvester-Orakel (Schmelzen, Gießen, Zischen & 18 Metallfiguren mit DE/EN-Deutung)
+20. **Einstellungen / Settings** – Goldene Einstellungs-Kachel für Sprache (DE/EN), Musik, Ton/SFX, Lautstärke & Display-Helligkeit
 
 ---
 
@@ -43,7 +45,7 @@ Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit
 - **Dimmen & echter ESP32-S3 Light Sleep** – nach **1 Minute** Inaktivität dimmt das AMOLED proportional zur eingestellten Helligkeit (~20 %, mind. 8 %) und die Musik wird sanft auf ~28 % abgesenkt; nach **3 Minuten** schaltet die Musik ab und der ESP32-S3 geht in **Light Sleep** (RAM & Spielzustand bleiben komplett erhalten). **Aufwecken rein per Touch** auf das Display (CST9217 Touch-IRQ `GPIO11`), ohne versteckte Tasten drücken zu müssen.
 - **Zentrale Einstellungen & kontextabhängiger Reset** – Sprache (`pocket_cfg/lang`), Musik-Schalter (`pocket_cfg/bgm`), Ton/SFX & Lautstärke (`pocket_cfg/snd`, `pocket_cfg/vol`) sowie **Display-Helligkeit** (`pocket_cfg/bright`, `20–100 %`) sitzen sauber gebündelt in der **Einstellungen**-Kachel. Im Hauptmenü erscheint der **`Reset`**-Button (mit Sicherheitsabfrage *Ja / Nein*) nur bei Apps mit gespeicherten Daten und löscht gezielt nur den Spielstand dieser einen App.
 - **Navigation**: Touch-Steuerung (`LV_EVENT_PRESSED`) sowie Seitentasten (`BOOT` / `PWR`). Rückkehr ins Hauptmenü aus jeder App per **`< Menue` / `< Menu`**-Button oben oder **langes Drücken der `BOOT`-Taste (~800 ms)**.
-- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z`, `0–9`, `.` und Leerzeichen) für Lockpick-Ring, Pocket Kaiser, Runen-Schmiede, Alchemie-Kessel, Bogen-Turnier, Katakomben-Flucht, Runen-Echo und Runen-Kugeln.
+- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z`, `0–9`, `.` und Leerzeichen) für Lockpick-Ring, Pocket Kaiser, Runen-Schmiede, Alchemie-Kessel, Bogen-Turnier, Katakomben-Flucht, Runen-Echo, Runen-Kugeln und Drachenflug.
 
 ### 1. Dungeon D20 (`dungeon.h/.c`, `dungeon_app.h/.c`)
 - **Charakterwahl**: 4 Rassen (*Mensch/Human, Ork/Orc, Elf, Untoter/Undead*) × 4 Klassen (*Krieger/Warrior, Jäger/Ranger, Magier/Mage, Schurke/Rogue*) mit Rassen-/Klassenboni, Live-Stat-Vorschau (`HP / AC / +ATK`) und Paper-Doll-Vorschau.
@@ -113,14 +115,20 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 - **Heiße Kartoffel (2–6 Spieler)**: Ein pulsierender Kristall tickt bei zufälliger, unsichtbarer Zündzeit immer schneller. Löse Blitz-Aufgaben (**3× tippen**, **schütteln**, **kippen** oder **goldene Rune tippen**), um weiterzugeben — bei Explosion verliert man 1 Herz (Start: 2 Herzen).
 
 ### 17. Runen-Kugeln / Rune Orbs (`rune_orbs_app.h/.c`)
-- **Seifenblasen-Deckel-Geschicklichkeit (Level 1–7 + Endlos)**: Kippe 1 bis 7 leuchtende Kugeln gleichzeitig in runde Vertiefungen — mit realistischer Kugel-Kugel-Physik, sanftem Einrasten & Ausbruch bei zu starkem Kippen. Countdown + Restzeit-Bonus (`+15 P/s`) & **Top-5-Rangliste** (`pocket_orbs`).
+- **15-stufiges Kugel-Geschicklichkeitsspiel**: Kippe 1 bis 7 leuchtende Kugeln gleichzeitig in runde Vertiefungen — mit realistischer Kugel-Kugel-Physik, sanftem Einrasten & Ausbruch bei zu starkem Kippen. Ab **Level 8–11** zieht der glühende Rand `-3 s` ab, ab **Level 12–15** ist der Lava-Rand sofort KO! (`+15 P/s` Restzeit-Bonus, **Top-5-Rangliste** in `pocket_orbs`).
 
-### 18. Einstellungen / Settings (`settings_app.h/.c`)
-- **Zentrale Geräte-Optionen**: Sprache (`DE / EN`), Musik (`AN / AUS`), Ton/SFX (`AN / AUS`), Lautstärke (`0–100 %` in 20-%-Stufen) und **Display-Helligkeit (`20–100 %`)**, alle dauerhaft in NVS (`pocket_cfg`) gespeichert.
+### 18. Drachenflug / Dragon Flight (`dragon_flight_app.h/.c`)
+- **Hold-to-Rise-Höhlenflug**: Gedrückt halten = sanftes Steigen mit Flügelschlag-Sound & Feuer-Schweif, Loslassen = Sinkflug. Scrollende Felssäulen (`+10 P`), funkelnde Goldmünzen (`+15 P`), steigendes Tempo & **Top-5-Rangliste** (`pocket_dragon`).
+
+### 19. Bleigießen / Oracle Cast (`lead_pouring_app.h/.c`)
+- **4-Phasen-Silvester-Orakel**: Metall über der flackernden Kerze schmelzen → **kippen & gießen** → realistisches **Zisch-Geräusch & Dampf** → eine von **18 metallisch glänzenden Figuren** mit witziger DE/EN-Neujahrsdeutung & direktem *„Nächster Guss“*-Button.
+
+### 20. Einstellungen / Settings (`settings_app.h/.c`)
+- **Goldene Geräte-Kachel**: Dauerhaft gold hervorgehoben im Launcher; steuert Sprache (`DE / EN`), Musik (`AN / AUS`), Ton/SFX (`AN / AUS`), Lautstärke (`0–100 %` in 20-%-Stufen) und **Display-Helligkeit (`20–100 %`)**, gespeichert in NVS (`pocket_cfg`).
 
 ### Synthetisches Audio- & Musik-System (`app_audio.h/.c`)
 - Nutzt den eingebauten **ES8311 DAC** und **NS4150B-Verstärker** über `bsp_audio_codec_speaker_init()` (I2S1, 22050 Hz, 16-bit Mono) in einem eigenen, auf **Core 1** gepinnten FreeRTOS-Task (`app_sfx`, Priorität 6) mit **Echtzeit-Software-Mixing** (BGM + 2 parallele SFX-Stimmen).
-- **38 Soundeffekte** und **18 eigene, lizenzfreie Chiptune-/Synth-Loops** — Heavy-Metal/Dungeon-Synth im Hauptmenü sowie ein individueller Loop pro Spiel (abschaltbar per separatem **Musik-Toggle** in den Einstellungen, ~28 % Pegel beim Dimmen, aus im Light Sleep).
+- **40 Soundeffekte** und **20 eigene, lizenzfreie Chiptune-/Synth-Loops** — Heavy-Metal/Dungeon-Synth im Hauptmenü sowie ein individueller Loop pro Spiel (abschaltbar per separatem **Musik-Toggle** in den Einstellungen, ~28 % Pegel beim Dimmen, aus im Light Sleep).
 
 ---
 
@@ -131,8 +139,8 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Referenz-Re
 | MCU | ESP32-S3R8, 240 MHz, 16 MB Flash, 8 MB Octal PSRAM | Firmware, LVGL 9, PSRAM-Asset-Entpacken |
 | Display | CO5300 QSPI AMOLED, 466×466 rund | Launcher, Sprites, Animationen |
 | Touch | CST9217 (I2C, `0x5A`) | Alle Touch-Buttons (`LV_EVENT_PRESSED`) |
-| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Schild-Duell, Alchemie-Kessel, Bogen-Turnier, Katakomben-Flucht, Instabiler Kristall & Runen-Kugeln |
-| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 38 SFX + 18 Chiptune-BGM-Loops (Core 1) |
+| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Schild-Duell, Alchemie-Kessel, Bogen-Turnier, Katakomben-Flucht, Instabiler Kristall, Runen-Kugeln & Bleigießen |
+| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 40 SFX + 20 Chiptune-BGM-Loops (Core 1) |
 | Tasten | `BOOT` (`GPIO0`), `PWR` (TCA9554 P4) | Schnellsteuerung & langes `BOOT` = Hauptmenü |
 | Power | AXP2101 PMIC (I2C, `0x34`) | Live-Akkustand, Ladeerkennung & USB-Status |
 | RTC / SD | PCF85063, microSD (1-bit SDMMC) | Hardware auf dem Board vorhanden |

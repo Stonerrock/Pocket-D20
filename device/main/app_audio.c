@@ -478,6 +478,30 @@ static const BgmStep k_bgm_runeorbs[] = {
     {0,    N_G4,  BGM_HOLD},          {0,    0,     0},
 };
 
+/* 18. Drachenflug: Treibender heroischer Hoehlenflug-Synth in E-Moll (16 Steps) */
+static const BgmStep k_bgm_dragon[] = {
+    {N_E3, N_E5,  BGM_PM|BGM_KICK},   {N_E3, N_B4,  BGM_PM|BGM_HAT},
+    {N_E3, N_G5,  BGM_PM|BGM_SNARE},  {N_E3, N_FS5, BGM_PM|BGM_HAT},
+    {N_C3, N_E5,  BGM_PM|BGM_KICK},   {N_C3, N_G5,  BGM_PM|BGM_HAT},
+    {N_C3, N_A5,  BGM_PM|BGM_SNARE},  {N_C3, N_G5,  BGM_PM|BGM_HAT},
+    {N_D3, N_FS5, BGM_PM|BGM_KICK},   {N_D3, N_A5,  BGM_PM|BGM_HAT},
+    {N_D3, N_G5,  BGM_PM|BGM_SNARE},  {N_D3, N_FS5, BGM_PM|BGM_HAT},
+    {N_B3, N_E5,  BGM_PM|BGM_KICK},   {N_B3, N_DS5, BGM_PM|BGM_KICK},
+    {N_E3, N_E5,  BGM_HOLD|BGM_SNARE},{0,    N_B4,  BGM_PM|BGM_HAT},
+};
+
+/* 19. Bleigiessen / Orakel-Guss: Festlich-mystischer Neujahrswalzer in A-Moll (16 Steps) */
+static const BgmStep k_bgm_lead[] = {
+    {N_A3, N_E5,  BGM_HOLD},          {0,    N_A5,  BGM_PM|BGM_HAT},
+    {0,    N_C5,  BGM_PM},            {N_F3, N_A4,  BGM_HOLD|BGM_HAT},
+    {0,    N_C5,  BGM_PM},            {N_C3, N_G5,  BGM_HOLD|BGM_HAT},
+    {0,    N_E5,  BGM_PM},            {N_G3, N_D5,  BGM_HOLD|BGM_HAT},
+    {0,    N_B4,  BGM_PM},            {N_F3, N_C5,  BGM_HOLD|BGM_HAT},
+    {0,    N_F5,  BGM_PM},            {N_E3, N_E5,  BGM_HOLD|BGM_HAT},
+    {0,    N_GS5, BGM_PM},            {N_A3, N_A5,  BGM_HOLD|BGM_KICK},
+    {0,    N_E5,  BGM_HOLD},          {0,    0,     0},
+};
+
 typedef struct {
     const BgmStep *steps;
     int len;
@@ -503,6 +527,8 @@ static const BgmTrackDef k_bgm_tracks[APP_BGM_COUNT] = {
     {k_bgm_echo,     (int)(sizeof(k_bgm_echo) / sizeof(k_bgm_echo[0])),         235},
     {k_bgm_orb,      (int)(sizeof(k_bgm_orb) / sizeof(k_bgm_orb[0])),           155},
     {k_bgm_runeorbs, (int)(sizeof(k_bgm_runeorbs) / sizeof(k_bgm_runeorbs[0])), 225},
+    {k_bgm_dragon,   (int)(sizeof(k_bgm_dragon) / sizeof(k_bgm_dragon[0])),     165},
+    {k_bgm_lead,     (int)(sizeof(k_bgm_lead) / sizeof(k_bgm_lead[0])),         240},
 };
 
 static float s_bgm_g1_ph = 0.0f;
@@ -781,6 +807,17 @@ static void load_sfx_into_voice(SfxVoice *v, AppSfx sfx) {
     case APP_SFX_ORB_BOOM:
         sfx_add(v, 240.0f, 55.0f, 180, 0.62f, WAVE_NOISE, 2.8f);
         sfx_add(v, 160.0f, 48.0f, 220, 0.52f, WAVE_TRI, 2.5f);
+        break;
+
+    case APP_SFX_WING_FLAP:
+        sfx_add(v, 320.0f, 520.0f, 55, 0.30f, WAVE_NOISE, 5.0f);
+        sfx_add(v, 190.0f, 280.0f, 45, 0.22f, WAVE_TRI, 5.5f);
+        break;
+
+    case APP_SFX_LEAD_SIZZLE:
+        sfx_add(v, 2800.0f, 1100.0f, 180, 0.58f, WAVE_NOISE, 1.6f);
+        sfx_add(v, 1600.0f, 700.0f, 240, 0.46f, WAVE_NOISE, 2.2f);
+        sfx_add(v, 900.0f, 380.0f, 240, 0.34f, WAVE_NOISE, 3.2f);
         break;
 
     default:

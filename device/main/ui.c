@@ -6,6 +6,7 @@
 #include "art.h"
 #include "bsp/display.h"
 #include "dice_app.h"
+#include "dragon_flight_app.h"
 #include "driver/gpio.h"
 #include "dungeon_app.h"
 #include "esp_log.h"
@@ -16,6 +17,7 @@
 #include "forge_app.h"
 #include "insult_duel_app.h"
 #include "kaiser_app.h"
+#include "lead_pouring_app.h"
 #include "lemmings_app.h"
 #include "lockpick_app.h"
 #include "lvgl.h"
@@ -54,6 +56,8 @@ static const AppDesc *const k_apps[] = {
     &k_rune_echo_app,
     &k_unstable_orb_app,
     &k_rune_orbs_app,
+    &k_dragon_flight_app,
+    &k_lead_pouring_app,
     &k_settings_app,
 };
 
@@ -77,6 +81,8 @@ static const AppBgmTrack k_app_bgm[APP_COUNT] = {
     APP_BGM_ECHO,
     APP_BGM_ORB,
     APP_BGM_RUNEORBS,
+    APP_BGM_DRAGON,
+    APP_BGM_LEAD,
     APP_BGM_MENU,
 };
 
@@ -98,6 +104,8 @@ static const char *const k_app_nvs[APP_COUNT] = {
     "pocket_echo",   /* rune_echo */
     NULL,            /* unstable_orb */
     "pocket_orbs",   /* rune_orbs */
+    "pocket_dragon", /* dragon_flight */
+    NULL,            /* lead_pouring */
     NULL,            /* settings */
 };
 
@@ -602,6 +610,7 @@ static void render_launcher(void) {
 
         for (int slot = 0; slot < CAROUSEL_SLOTS; slot++) {
             const AppDesc *app = k_apps[indices[slot]];
+            int is_gold = (app->accent == 1);
             lv_label_set_text(s_card_title_lab[slot], app_tr(app->title_de, app->title_en));
             lv_label_set_text(s_card_sub_lab[slot], app_tr(app->subtitle_de, app->subtitle_en));
 
@@ -613,7 +622,25 @@ static void render_launcher(void) {
                                   armed ? app_tr(">> Nochmal = START <<", ">> Tap again = START <<")
                                         : app_tr("Tippen = Auswaehlen", "Tap = Select"));
 
-                if (armed) {
+                if (is_gold && armed) {
+                    lv_obj_set_style_bg_color(s_card[slot], lv_color_make(134, 98, 28), 0);
+                    lv_obj_set_style_bg_opa(s_card[slot], LV_OPA_COVER, 0);
+                    lv_obj_set_style_border_color(s_card[slot], lv_color_make(255, 240, 158), 0);
+                    lv_obj_set_style_border_width(s_card[slot], 4, 0);
+                    lv_obj_set_style_text_color(s_card_idx_lab[slot], lv_color_make(255, 244, 190), 0);
+                    lv_obj_set_style_text_color(s_card_title_lab[slot], lv_color_make(255, 252, 224), 0);
+                    lv_obj_set_style_text_color(s_card_sub_lab[slot], lv_color_make(255, 240, 190), 0);
+                    lv_obj_set_style_text_color(s_card_hint_lab[slot], lv_color_make(255, 240, 158), 0);
+                } else if (is_gold) {
+                    lv_obj_set_style_bg_color(s_card[slot], lv_color_make(74, 52, 16), 0);
+                    lv_obj_set_style_bg_opa(s_card[slot], LV_OPA_COVER, 0);
+                    lv_obj_set_style_border_color(s_card[slot], lv_color_make(238, 196, 82), 0);
+                    lv_obj_set_style_border_width(s_card[slot], 3, 0);
+                    lv_obj_set_style_text_color(s_card_idx_lab[slot], lv_color_make(242, 214, 138), 0);
+                    lv_obj_set_style_text_color(s_card_title_lab[slot], lv_color_make(255, 238, 168), 0);
+                    lv_obj_set_style_text_color(s_card_sub_lab[slot], lv_color_make(236, 212, 144), 0);
+                    lv_obj_set_style_text_color(s_card_hint_lab[slot], lv_color_make(246, 214, 116), 0);
+                } else if (armed) {
                     lv_obj_set_style_bg_color(s_card[slot], lv_color_make(96, 68, 26), 0);
                     lv_obj_set_style_bg_opa(s_card[slot], LV_OPA_COVER, 0);
                     lv_obj_set_style_border_color(s_card[slot], lv_color_make(255, 218, 108), 0);
@@ -632,14 +659,26 @@ static void render_launcher(void) {
                     lv_obj_set_style_text_color(s_card_sub_lab[slot], lv_color_make(208, 196, 174), 0);
                     lv_obj_set_style_text_color(s_card_hint_lab[slot], lv_color_make(172, 158, 132), 0);
                 }
+            } else {
+                if (is_gold) {
+                    lv_obj_set_style_bg_color(s_card[slot], lv_color_make(48, 34, 12), 0);
+                    lv_obj_set_style_border_color(s_card[slot], lv_color_make(204, 162, 64), 0);
+                    lv_obj_set_style_text_color(s_card_title_lab[slot], lv_color_make(252, 224, 134), 0);
+                    lv_obj_set_style_text_color(s_card_sub_lab[slot], lv_color_make(218, 190, 118), 0);
+                } else {
+                    lv_obj_set_style_bg_color(s_card[slot], lv_color_make(16, 13, 20), 0);
+                    lv_obj_set_style_border_color(s_card[slot], lv_color_make(96, 80, 54), 0);
+                    lv_obj_set_style_text_color(s_card_title_lab[slot], lv_color_make(198, 184, 156), 0);
+                    lv_obj_set_style_text_color(s_card_sub_lab[slot], lv_color_make(154, 142, 122), 0);
+                }
             }
         }
 
         position_carousel_cards();
 
         /* Seiten-Indikator-Punkte neu positionieren und faerben */
-        int step_dot = (APP_COUNT > 15) ? 10 : ((APP_COUNT > 12) ? 12 : ((APP_COUNT > 9) ? 14 : ((APP_COUNT > 7) ? 16 : 18)));
-        int act_w = (APP_COUNT > 15) ? 12 : ((APP_COUNT > 12) ? 14 : 18);
+        int step_dot = (APP_COUNT > 18) ? 9 : ((APP_COUNT > 15) ? 10 : ((APP_COUNT > 12) ? 12 : ((APP_COUNT > 9) ? 14 : ((APP_COUNT > 7) ? 16 : 18))));
+        int act_w = (APP_COUNT > 18) ? 11 : ((APP_COUNT > 15) ? 12 : ((APP_COUNT > 12) ? 14 : 18));
         int act_h = (APP_COUNT > 15) ? 6 : ((APP_COUNT > 12) ? 7 : 8);
         int inact_sz = (APP_COUNT > 15) ? 5 : ((APP_COUNT > 12) ? 6 : 8);
         int total_w = (APP_COUNT - 1) * step_dot + act_w;

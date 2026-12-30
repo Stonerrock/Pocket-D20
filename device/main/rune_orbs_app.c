@@ -16,24 +16,51 @@ static const char *TAG = "rune_orbs";
 static const char *NVS_NS = "pocket_orbs";
 
 #define MAX_ORBS       7
-#define MAX_POSTS      2
+#define MAX_POSTS      3
+#define ORBS_MAX_LEVEL 15
 #define BOWL_CENTER_DY 10
 #define BOWL_R         152.0f
 #define ORB_R          10.0f
 #define HOLE_R         14.0f
 #define POST_R         11.0f
 #define SUB_STEPS      4
-#define ACCEL_GAIN     1350.0f
 #define VEL_DAMPING    1.9f
-#define MAX_SPEED      320.0f
 #define DEG_TO_RAD     0.01745329252f
 
 typedef enum {
     ORBS_ST_PLAY = 0,
     ORBS_ST_CLEAR,
+    ORBS_ST_VICTORY,
     ORBS_ST_GAMEOVER,
     ORBS_ST_TOP5
 } OrbsState;
+
+typedef struct {
+    uint8_t n_orbs;
+    uint8_t time_s;
+    uint16_t accel;
+    uint16_t max_spd;
+    uint8_t n_posts;
+    uint8_t rim_mode; /* 0=normal, 1=-3s Zeitstrafe, 2=sofort KO */
+} OrbLevelCfg;
+
+static const OrbLevelCfg k_orb_levels[ORBS_MAX_LEVEL] = {
+    {1, 18, 1350, 320, 0, 0}, /* L1 */
+    {2, 24, 1400, 330, 0, 0}, /* L2 */
+    {3, 30, 1450, 340, 0, 0}, /* L3 */
+    {4, 36, 1520, 355, 0, 0}, /* L4 */
+    {5, 44, 1580, 368, 0, 0}, /* L5 */
+    {6, 52, 1640, 380, 0, 0}, /* L6 */
+    {7, 60, 1700, 390, 0, 0}, /* L7 */
+    {5, 46, 1750, 400, 1, 1}, /* L8: Gluehender Rand (-3s) */
+    {6, 52, 1800, 408, 1, 1}, /* L9 */
+    {6, 54, 1850, 416, 2, 1}, /* L10 */
+    {7, 58, 1900, 425, 2, 1}, /* L11 */
+    {6, 48, 1950, 432, 2, 2}, /* L12: Lava-Rand (KO!) */
+    {6, 48, 2000, 442, 3, 2}, /* L13 */
+    {7, 54, 2050, 452, 3, 2}, /* L14 */
+    {7, 50, 2100, 460, 3, 2}, /* L15 */
+};
 
 typedef struct {
     float x, y;
@@ -45,10 +72,17 @@ static OrbsState s_state = ORBS_ST_PLAY;
 static int s_lvl = 1;
 static int s_n_orbs = 1;
 static int s_n_posts = 0;
+static int s_rim_mode = 0;
+static float s_accel_gain = 1350.0f;
+static float s_max_spd = 320.0f;
+static float s_rim_grace_s = 0.0f;
+static float s_rim_flash_s = 0.0f;
+static uint32_t s_last_rim_ms = 0;
+static int s_rim_ko = 0;
 static uint32_t s_score = 0;
 static uint32_t s_best = 0;
 static uint32_t s_best_lvl = 0;
-static uint32_t s_rem_ms = 25000u;
+static uint32_t s_rem_ms = 18000u;
 static uint32_t s_last_hud_sec = UINT32_MAX;
 static uint32_t s_last_tick_ms = 0;
 static uint32_t s_last_bump_ms = 0;
@@ -71,6 +105,9 @@ static int s_last_px[MAX_ORBS], s_last_py[MAX_ORBS];
 
 /* UI */
 static lv_obj_t *s_layer;
+static lv_obj_t *s_bowl;
+static lv_obj_t *s_rim_chip;
+static lv_obj_t *s_rim_lab;
 static lv_obj_t *s_hud_lvl;
 static lv_obj_t *s_hud_cnt;
 static lv_obj_t *s_hud_score;
@@ -136,7 +173,7 @@ static int seated_count(void) {
 
 static void render_hud(void) {
     char buf[24];
-    snprintf(buf, sizeof(buf), "L%d", s_lvl);
+    snprintf(buf, sizeof(buf), "L%d/%d", s_lvl, ORBS_MAX_LEVEL);
     lv_label_set_text(s_hud_lvl, buf);
 
     snprintf(buf, sizeof(buf), "%d/%d", seated_count(), s_n_orbs);
@@ -153,6 +190,16 @@ static void render_hud(void) {
                                              : lv_color_make(216, 208, 192),
                                 0);
     s_last_hud_sec = sec;
+
+    if (s_rim_mode == 1) {
+        lv_label_set_text(s_rim_lab, app_tr("RAND: -3s!", "RIM: -3s!"));
+        app_set_hidden(s_rim_chip, 0);
+    } else if (s_rim_mode == 2) {
+        lv_label_set_text(s_rim_lab, app_tr("RAND = KO!", "RIM = KO!"));
+        app_set_hidden(s_rim_chip, 0);
+    } else {
+        app_set_hidden(s_rim_chip, 1);
+    }
 
     app_set_btn_text(s_zero_btn, app_tr("Null", "Zero"));
     app_set_btn_text(s_reset_btn, app_tr("Neu", "Reset"));
@@ -178,16 +225,32 @@ static void place_entity(lv_obj_t *o, float x, float y) {
 }
 
 static void setup_level_layout(int lvl) {
-    s_n_orbs = (lvl <= MAX_ORBS) ? lvl : MAX_ORBS;
-    s_n_posts = 0;
+    const OrbLevelCfg *cfg = &k_orb_levels[(lvl >= 1 && lvl <= ORBS_MAX_LEVEL) ? (lvl - 1) : 0];
+    s_n_orbs = cfg->n_orbs;
+    s_n_posts = cfg->n_posts;
+    s_rim_mode = cfg->rim_mode;
+    s_accel_gain = (float)cfg->accel;
+    s_max_spd = (float)cfg->max_spd;
+    s_rim_grace_s = 0.70f;
+    s_rim_flash_s = 0.0f;
+    s_rim_ko = 0;
 
-    if (lvl >= 8) {
-        s_n_posts = (lvl >= 10) ? 2 : 1;
-        s_posts[0].x = -42.0f;
-        s_posts[0].y = -42.0f;
-        s_posts[1].x = 42.0f;
-        s_posts[1].y = 42.0f;
+    if (s_bowl) {
+        if (s_rim_mode == 2) {
+            lv_obj_set_style_border_color(s_bowl, lv_color_make(255, 72, 48), 0);
+            lv_obj_set_style_border_width(s_bowl, 7, 0);
+        } else if (s_rim_mode == 1) {
+            lv_obj_set_style_border_color(s_bowl, lv_color_make(236, 98, 54), 0);
+            lv_obj_set_style_border_width(s_bowl, 7, 0);
+        } else {
+            lv_obj_set_style_border_color(s_bowl, lv_color_make(174, 138, 78), 0);
+            lv_obj_set_style_border_width(s_bowl, 6, 0);
+        }
     }
+
+    s_posts[0] = (Vec2){-42.0f, -42.0f};
+    s_posts[1] = (Vec2){ 42.0f,  42.0f};
+    s_posts[2] = (Vec2){ 42.0f, -42.0f};
 
     /* Symmetrische, gut getrennte Loch-Layouts */
     if (s_n_orbs == 1) {
@@ -236,9 +299,10 @@ static void setup_level_layout(int lvl) {
         if (i < s_n_orbs) {
             place_entity(s_hole_obj[i], s_holes[i].x, s_holes[i].y);
             lv_obj_set_style_border_color(s_hole_obj[i], lv_color_make(166, 134, 78), 0);
-            /* Startpunkt auf dem Aussenring, versetzt zu den Loechern */
+            /* Startpunkt sicher im Inneren der Schale (Abstand zum Rand) */
             float sa = (float)i * (360.0f / (float)s_n_orbs) + 28.0f;
-            float sr = (s_n_orbs == 1) ? 104.0f : 124.0f;
+            float sr = (s_n_orbs == 1) ? 96.0f : 114.0f;
+            if (s_rim_mode >= 1 && sr > 110.0f) sr = 110.0f;
             s_ox[i] = sr * cosf(sa * DEG_TO_RAD);
             s_oy[i] = sr * sinf(sa * DEG_TO_RAD);
             place_entity(s_orb_wrap[i], s_ox[i], s_oy[i]);
@@ -256,15 +320,10 @@ static void setup_level_layout(int lvl) {
 }
 
 static void start_level(int lvl) {
+    if (lvl < 1) lvl = 1;
+    if (lvl > ORBS_MAX_LEVEL) lvl = ORBS_MAX_LEVEL;
     s_lvl = lvl;
-    uint32_t sec;
-    if (lvl <= 7) {
-        sec = (uint32_t)(15 + lvl * 10); /* L1=25s .. L7=85s */
-    } else {
-        int s = 85 - (lvl - 7) * 5;
-        sec = (uint32_t)((s < 45) ? 45 : s);
-    }
-    s_rem_ms = sec * 1000u;
+    s_rem_ms = (uint32_t)k_orb_levels[lvl - 1].time_s * 1000u;
     s_hold_win_s = 0.0f;
     s_last_tick_ms = now_ms();
     s_state = ORBS_ST_PLAY;
@@ -303,8 +362,8 @@ static void step_physics(float dt, float gx, float gy, float gmag, uint32_t now)
     float max_r = BOWL_R - ORB_R;
 
     for (int i = 0; i < s_n_orbs; i++) {
-        float ax = gx * ACCEL_GAIN;
-        float ay = gy * ACCEL_GAIN;
+        float ax = gx * s_accel_gain;
+        float ay = gy * s_accel_gain;
 
         /* Loch-Anziehung / sanftes Einrasten */
         int prev_h = s_in_hole[i];
@@ -352,8 +411,8 @@ static void step_physics(float dt, float gx, float gy, float gmag, uint32_t now)
         s_vy[i] = (s_vy[i] + ay * dt) * damp;
 
         float spd = sqrtf(s_vx[i] * s_vx[i] + s_vy[i] * s_vy[i]);
-        if (spd > MAX_SPEED) {
-            float k = MAX_SPEED / spd;
+        if (spd > s_max_spd) {
+            float k = s_max_spd / spd;
             s_vx[i] *= k;
             s_vy[i] *= k;
         }
@@ -361,7 +420,7 @@ static void step_physics(float dt, float gx, float gy, float gmag, uint32_t now)
         s_ox[i] += s_vx[i] * dt;
         s_oy[i] += s_vy[i] * dt;
 
-        /* Runder Schalenrand */
+        /* Runder Schalenrand (+ Gefahren-Rand ab Level 8+) */
         float r = sqrtf(s_ox[i] * s_ox[i] + s_oy[i] * s_oy[i]);
         if (r > max_r && r > 1e-4f) {
             float nx = -s_ox[i] / r;
@@ -372,7 +431,19 @@ static void step_physics(float dt, float gx, float gy, float gmag, uint32_t now)
             if (vn < 0.0f) {
                 s_vx[i] -= 1.45f * vn * nx;
                 s_vy[i] -= 1.45f * vn * ny;
-                bump_sound(-vn, now);
+                if (s_rim_mode >= 1 && s_rim_grace_s <= 0.0f && -vn > 35.0f) {
+                    if (s_rim_mode == 2) {
+                        s_rim_ko = 1;
+                    } else if ((now - s_last_rim_ms) >= 650u) {
+                        s_last_rim_ms = now;
+                        s_rim_flash_s = 0.25f;
+                        app_audio_play(APP_SFX_TRAP);
+                        if (s_rem_ms > 3000u) s_rem_ms -= 3000u;
+                        else s_rem_ms = 0;
+                    }
+                } else {
+                    bump_sound(-vn, now);
+                }
             }
         }
 
@@ -441,6 +512,20 @@ static void on_timer(lv_timer_t *tm) {
 
     if (s_state != ORBS_ST_PLAY) return;
 
+    if (s_rim_grace_s > 0.0f) {
+        s_rim_grace_s -= dt;
+        if (s_rim_grace_s < 0.0f) s_rim_grace_s = 0.0f;
+    }
+    if (s_rim_flash_s > 0.0f) {
+        s_rim_flash_s -= dt;
+        if (s_rim_flash_s <= 0.0f) {
+            s_rim_flash_s = 0.0f;
+            lv_obj_set_style_bg_color(s_layer, lv_color_make(12, 10, 14), 0);
+        } else {
+            lv_obj_set_style_bg_color(s_layer, lv_color_make(84, 18, 18), 0);
+        }
+    }
+
     if (dt_ms >= s_rem_ms) {
         s_rem_ms = 0;
         render_hud();
@@ -496,6 +581,38 @@ static void on_timer(lv_timer_t *tm) {
     float sdt = dt / (float)SUB_STEPS;
     for (int s = 0; s < SUB_STEPS; s++) {
         step_physics(sdt, gx, gy, gmag, now);
+        if (s_rim_ko) break;
+    }
+
+    if (s_rim_ko) {
+        s_rim_ko = 0;
+        lv_obj_set_style_bg_color(s_layer, lv_color_make(96, 16, 18), 0);
+        if (s_score > s_best) s_best = s_score;
+        if ((uint32_t)s_lvl > s_best_lvl) s_best_lvl = (uint32_t)s_lvl;
+        nvs_save();
+        app_audio_play(APP_SFX_TRAP);
+        app_audio_play(APP_SFX_GAME_OVER);
+        s_state = ORBS_ST_GAMEOVER;
+        if (s_score > 0 && !s_hs_submitted && hs_qualifies(&s_hs, s_score)) {
+            s_hs_submitted = 1;
+            char sub[48];
+            snprintf(sub, sizeof(sub), app_tr("Punkte: %lu", "Score: %lu"), (unsigned long)s_score);
+            set_overlay(0, "", "", "", 0);
+            app_set_hidden(s_zero_btn, 1);
+            app_set_hidden(s_reset_btn, 1);
+            app_set_hidden(s_top5_btn, 1);
+            hs_picker_open(app_tr("NEUE TOP 5!", "NEW TOP 5!"), sub, on_orbs_hs_done, NULL);
+        } else {
+            char body[128];
+            snprintf(body, sizeof(body),
+                     app_tr("Level %d/%d  |  Score: %lu P\nBest: %lu P (L%lu)",
+                            "Level %d/%d  |  Score: %lu pts\nBest: %lu pts (L%lu)"),
+                     s_lvl, ORBS_MAX_LEVEL, (unsigned long)s_score,
+                     (unsigned long)s_best, (unsigned long)s_best_lvl);
+            set_overlay(1, app_tr("RAND BERUEHRT!", "RIM TOUCHED!"), body,
+                        app_tr("NOCHMAL", "AGAIN"), 2);
+        }
+        return;
     }
 
     int seated = 0;
@@ -531,24 +648,46 @@ static void on_timer(lv_timer_t *tm) {
             uint32_t rem_sec = (s_rem_ms + 999u) / 1000u;
             uint32_t lvl_bonus = (uint32_t)s_lvl * 100u;
             uint32_t time_bonus = rem_sec * 15u;
+            int all_done = (s_lvl >= ORBS_MAX_LEVEL) ? 1 : 0;
+            if (all_done) lvl_bonus += 500u;
             s_score += lvl_bonus + time_bonus;
             if (s_score > s_best) s_best = s_score;
             if ((uint32_t)s_lvl > s_best_lvl) s_best_lvl = (uint32_t)s_lvl;
             nvs_save();
-            app_audio_play((s_lvl == 7) ? APP_SFX_LEVEL_UP : APP_SFX_PORTAL);
-            s_state = ORBS_ST_CLEAR;
+            app_audio_play(all_done ? APP_SFX_LEVEL_UP : APP_SFX_PORTAL);
             render_hud();
-            char body[144];
-            snprintf(body, sizeof(body),
-                     app_tr("Level +%lu | Zeit +%lu (%lus)\nGesamt: %lu P (Best: %lu P)",
-                            "Level +%lu | Time +%lu (%lus)\nTotal: %lu pts (Best: %lu)"),
-                     (unsigned long)lvl_bonus, (unsigned long)time_bonus,
-                     (unsigned long)rem_sec,
-                     (unsigned long)s_score, (unsigned long)s_best);
-            set_overlay(1,
-                        (s_lvl == 7) ? app_tr("MEISTER-RUN!", "MASTER RUN!")
-                                     : app_tr("ALLE IM LOCH!", "ALL SEATED!"),
-                        body, app_tr("WEITER", "NEXT"), 1);
+            if (all_done) {
+                s_state = ORBS_ST_VICTORY;
+                if (s_score > 0 && !s_hs_submitted && hs_qualifies(&s_hs, s_score)) {
+                    s_hs_submitted = 1;
+                    char sub[48];
+                    snprintf(sub, sizeof(sub), app_tr("Punkte: %lu", "Score: %lu"), (unsigned long)s_score);
+                    set_overlay(0, "", "", "", 0);
+                    app_set_hidden(s_zero_btn, 1);
+                    app_set_hidden(s_reset_btn, 1);
+                    app_set_hidden(s_top5_btn, 1);
+                    hs_picker_open(app_tr("MEISTER-RUN!", "MASTER RUN!"), sub, on_orbs_hs_done, NULL);
+                } else {
+                    char body[144];
+                    snprintf(body, sizeof(body),
+                             app_tr("Alle 15 Level geschafft!\nBonus +500 | Gesamt: %lu P",
+                                    "All 15 levels cleared!\nBonus +500 | Total: %lu pts"),
+                             (unsigned long)s_score);
+                    set_overlay(1, app_tr("MEISTER-RUN!", "MASTER RUN!"), body,
+                                app_tr("NOCHMAL", "AGAIN"), 1);
+                }
+            } else {
+                s_state = ORBS_ST_CLEAR;
+                char body[144];
+                snprintf(body, sizeof(body),
+                         app_tr("Level +%lu | Zeit +%lu (%lus)\nGesamt: %lu P (Best: %lu P)",
+                                "Level +%lu | Time +%lu (%lus)\nTotal: %lu pts (Best: %lu)"),
+                         (unsigned long)lvl_bonus, (unsigned long)time_bonus,
+                         (unsigned long)rem_sec,
+                         (unsigned long)s_score, (unsigned long)s_best);
+                set_overlay(1, app_tr("ALLE IM LOCH!", "ALL SEATED!"),
+                            body, app_tr("WEITER", "NEXT"), 1);
+            }
             return;
         }
     } else {
@@ -630,13 +769,26 @@ static void rune_orbs_init(const AppHostCtx *ctx) {
     lv_obj_set_style_bg_opa(s_layer, LV_OPA_COVER, 0);
 
     /* Runde RPG-Holz-/Steinschale */
-    lv_obj_t *bowl = make_circle(s_layer, 322, lv_color_make(36, 28, 24),
-                                 lv_color_make(174, 138, 78), 6);
-    lv_obj_align(bowl, LV_ALIGN_CENTER, 0, BOWL_CENTER_DY);
+    s_bowl = make_circle(s_layer, 322, lv_color_make(36, 28, 24),
+                         lv_color_make(174, 138, 78), 6);
+    lv_obj_align(s_bowl, LV_ALIGN_CENTER, 0, BOWL_CENTER_DY);
 
-    lv_obj_t *inner_ring = make_circle(bowl, 246, lv_color_make(30, 24, 22),
+    lv_obj_t *inner_ring = make_circle(s_bowl, 246, lv_color_make(30, 24, 22),
                                        lv_color_make(84, 68, 48), 2);
     lv_obj_center(inner_ring);
+
+    /* Warn-Chip fuer Gefahren-Rand (ab Level 8+) */
+    s_rim_chip = app_make_chip(s_layer, 1);
+    lv_obj_set_size(s_rim_chip, 126, 20);
+    lv_obj_set_style_pad_all(s_rim_chip, 0, 0);
+    lv_obj_set_style_bg_color(s_rim_chip, lv_color_make(96, 18, 20), 0);
+    lv_obj_set_style_border_color(s_rim_chip, lv_color_make(255, 102, 78), 0);
+    lv_obj_align(s_rim_chip, LV_ALIGN_TOP_MID, 0, 74);
+    s_rim_lab = lv_label_create(s_rim_chip);
+    lv_obj_set_style_text_font(s_rim_lab, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_rim_lab, lv_color_make(255, 214, 198), 0);
+    lv_obj_center(s_rim_lab);
+    app_set_hidden(s_rim_chip, 1);
 
     /* HUD */
     lv_obj_t *hc = app_make_chip(s_layer, 1);
@@ -771,6 +923,8 @@ static void rune_orbs_enter(void) {
     s_zero_y = 0.0f;
     s_fx = 0.0f;
     s_fy = 0.0f;
+    s_rim_flash_s = 0.0f;
+    lv_obj_set_style_bg_color(s_layer, lv_color_make(12, 10, 14), 0);
     s_last_act_ms = now_ms();
     app_set_hidden(s_layer, 0);
     start_run();
@@ -804,8 +958,8 @@ const AppDesc k_rune_orbs_app = {
     .id = "rune_orbs",
     .title_de = "Runen-Kugeln",
     .title_en = "Rune Orbs",
-    .subtitle_de = "Kugel-Geschick (1-7)",
-    .subtitle_en = "Orb Balance (1-7)",
+    .subtitle_de = "15 Level & Gefahren-Rand",
+    .subtitle_en = "15 Levels & Hazard Rim",
     .accent = 0,
     .init = rune_orbs_init,
     .enter = rune_orbs_enter,
