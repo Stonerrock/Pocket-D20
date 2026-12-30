@@ -1,0 +1,176 @@
+name: Build Web-Flasher & Auto Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!startsWith(github.event.head_commit.message, 'release:') &&
+       !contains(github.event.head_commit.message, '[skip ci]'))
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.5.2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build ESP32-S3 firmware and merge Web-Flasher binary
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          source /opt/esp/idf/export.sh
+          cd "$GITHUB_WORKSPACE/device"
+          idf.py set-target esp32s3
+          idf.py build
+          cd build
+          python -m esptool --chip esp32s3 merge_bin \
+            -o "$GITHUB_WORKSPACE/pocket-d20-merged.bin" \
+            $(tr '\r\n' '  ' < flash_args)
+          ls -lh "$GITHUB_WORKSPACE/pocket-d20-merged.bin" tami.bin
+
+      - name: Upload merged Web-Flasher binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocket-d20-merged
+          path: pocket-d20-merged.bin
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BUMP_MODE: ${{ inputs.bump || 'auto' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download merged Web-Flasher binary
+        uses: actions/download-artifact@v4
+        with:
+          name: pocket-d20-merged
+          path: docs/firmware
+
+      - name: Bump version and update docs & web flasher
+        id: ver
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+
+          with open("VERSION", "r", encoding="utf-8") as f:
+              cur = f.read().strip()
+          major, minor, patch = map(int, cur.split("."))
+
+          bump = os.environ.get("BUMP_MODE", "auto").strip()
+          if bump == "auto":
+              try:
+                  last_tag = subprocess.check_output(
+                      ["git", "describe", "--tags", "--abbrev=0", "--match", "v*"],
+                      stderr=subprocess.DEVNULL,
+                      text=True,
+                  ).strip()
+                  log_range = f"{last_tag}..HEAD"
+              except subprocess.CalledProcessError:
+                  log_range = "-n 5"
+
+              cmd = ["git", "log", "--pretty=%s%n%b"]
+              if log_range.startswith("-n"):
+                  cmd.extend(log_range.split())
+              else:
+                  cmd.append(log_range)
+              msgs = subprocess.check_output(cmd, text=True)
+
+              if re.search(r"BREAKING[ -]CHANGE|^\w+(\([^)]*\))?!:", msgs, re.M):
+                  bump = "major"
+              elif re.search(r"^\s*feat(\([^)]*\))?:|feature/", msgs, re.M | re.I):
+                  bump = "minor"
+              else:
+                  bump = "patch"
+
+          if bump == "major":
+              major, minor, patch = major + 1, 0, 0
+          elif bump == "minor":
+              minor, patch = minor + 1, 0
+          else:
+              patch += 1
+
+          new_ver = f"{major}.{minor}.{patch}"
+          print(f"Bumping version: {cur} -> {new_ver} ({bump})")
+
+          with open("VERSION", "w", encoding="utf-8") as f:
+              f.write(new_ver + "\n")
+
+          def sub_file(path, pattern, repl):
+              with open(path, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              new_txt, n = re.subn(pattern, repl, txt)
+              if n == 0:
+                  raise RuntimeError(f"Pattern not found in {path}: {pattern}")
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(new_txt)
+
+          sub_file(
+              "docs/manifest.json",
+              r'("version"\s*:\s*")\d+\.\d+\.\d+(")',
+              rf'\g<1>{new_ver}\g<2>',
+          )
+          sub_file(
+              "docs/index.html",
+              r'(Firmware v)\d+\.\d+\.\d+',
+              rf'\g<1>{new_ver}',
+          )
+          for md in ("README.md", "README.en.md"):
+              sub_file(
+                  md,
+                  r'(\*\*v)\d+\.\d+\.\d+(\*\*)',
+                  rf'\g<1>{new_ver}\g<2>',
+              )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"new_ver={new_ver}\n")
+              out.write(f"bump={bump}\n")
+          PY
+
+      - name: Commit version bump, binary, tag & publish GitHub Release
+        shell: bash
+        run: |
+          NEW_VER="${{ steps.ver.outputs.new_ver }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION docs/firmware/pocket-d20-merged.bin docs/manifest.json docs/index.html README.md README.en.md
+          git commit -m "release: v${NEW_VER} [skip ci]"
+          git tag -a "v${NEW_VER}" -m "Pocket D20 v${NEW_VER}"
+          git push origin HEAD:main
+          git push origin "refs/tags/v${NEW_VER}"
+
+          gh release create "v${NEW_VER}" docs/firmware/pocket-d20-merged.bin \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Pocket D20 v${NEW_VER}" \
+            --generate-notes
