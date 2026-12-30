@@ -442,6 +442,42 @@ static const BgmStep k_bgm_dodger[] = {
     {N_C3, N_C5,  BGM_PM|BGM_SNARE},  {N_F3, N_F5,  BGM_PM|BGM_HAT},
 };
 
+/* 15. Runen-Echo: Geheimnisvoller Arkan-Loop in E-Moll (16 Steps) */
+static const BgmStep k_bgm_echo[] = {
+    {N_E3, N_B4,  BGM_HOLD},          {0,    N_E5,  BGM_PM|BGM_HAT},
+    {0,    N_G5,  BGM_HOLD},          {N_C3, N_E5,  BGM_HOLD|BGM_HAT},
+    {0,    N_D5,  BGM_PM},            {N_D3, N_A4,  BGM_HOLD|BGM_HAT},
+    {0,    N_FS5, BGM_HOLD},          {0,    N_D5,  BGM_PM|BGM_HAT},
+    {N_E3, N_G5,  BGM_HOLD},          {0,    N_FS5, BGM_PM|BGM_HAT},
+    {0,    N_E5,  BGM_HOLD},          {N_B3, N_DS5, BGM_HOLD|BGM_HAT},
+    {0,    N_FS5, BGM_PM},            {N_E3, N_B4,  BGM_HOLD|BGM_KICK},
+    {0,    N_E5,  BGM_HOLD},          {0,    0,     0},
+};
+
+/* 16. Instabiler Kristall: Spannungsgeladener schneller Puls in D-Moll (16 Steps) */
+static const BgmStep k_bgm_orb[] = {
+    {N_D3, N_D5,  BGM_PM|BGM_KICK},   {N_D3, 0,     BGM_PM|BGM_HAT},
+    {N_D3, N_F5,  BGM_PM|BGM_SNARE},  {N_D3, N_E5,  BGM_PM|BGM_HAT},
+    {N_DS3,N_DS5, BGM_PM|BGM_KICK},   {N_DS3,0,     BGM_PM|BGM_HAT},
+    {N_D3, N_A5,  BGM_PM|BGM_SNARE},  {N_A3, N_G5,  BGM_PM|BGM_HAT},
+    {N_D3, N_F5,  BGM_PM|BGM_KICK},   {N_D3, N_E5,  BGM_PM|BGM_HAT},
+    {N_C3, N_E5,  BGM_PM|BGM_SNARE},  {N_C3, N_C5,  BGM_PM|BGM_HAT},
+    {N_AS4,0,     BGM_PM|BGM_KICK},   {N_A3, N_CS5, BGM_PM|BGM_KICK},
+    {N_D3, N_D5,  BGM_PM|BGM_SNARE},  {N_A3, N_E5,  BGM_PM|BGM_HAT},
+};
+
+/* 17. Runen-Kugeln: Ruhige Fantasy-Laute / Kammermusik in G-Dur (16 Steps) */
+static const BgmStep k_bgm_runeorbs[] = {
+    {N_G3, N_D5,  BGM_HOLD},          {0,    N_B4,  BGM_PM|BGM_HAT},
+    {0,    N_G4,  BGM_PM},            {N_D3, N_A4,  BGM_HOLD|BGM_HAT},
+    {0,    N_FS4, BGM_PM},            {N_E3, N_B4,  BGM_HOLD|BGM_HAT},
+    {0,    N_G4,  BGM_PM},            {N_C3, N_E5,  BGM_HOLD|BGM_HAT},
+    {0,    N_C5,  BGM_PM},            {N_G3, N_D5,  BGM_HOLD|BGM_HAT},
+    {0,    N_B4,  BGM_PM},            {N_D3, N_A4,  BGM_HOLD|BGM_HAT},
+    {0,    N_C5,  BGM_PM},            {N_G3, N_B4,  BGM_HOLD},
+    {0,    N_G4,  BGM_HOLD},          {0,    0,     0},
+};
+
 typedef struct {
     const BgmStep *steps;
     int len;
@@ -464,6 +500,9 @@ static const BgmTrackDef k_bgm_tracks[APP_BGM_COUNT] = {
     {k_bgm_alchemy,  (int)(sizeof(k_bgm_alchemy) / sizeof(k_bgm_alchemy[0])),   230},
     {k_bgm_archery,  (int)(sizeof(k_bgm_archery) / sizeof(k_bgm_archery[0])),   240},
     {k_bgm_dodger,   (int)(sizeof(k_bgm_dodger) / sizeof(k_bgm_dodger[0])),     145},
+    {k_bgm_echo,     (int)(sizeof(k_bgm_echo) / sizeof(k_bgm_echo[0])),         235},
+    {k_bgm_orb,      (int)(sizeof(k_bgm_orb) / sizeof(k_bgm_orb[0])),           155},
+    {k_bgm_runeorbs, (int)(sizeof(k_bgm_runeorbs) / sizeof(k_bgm_runeorbs[0])), 225},
 };
 
 static float s_bgm_g1_ph = 0.0f;
@@ -714,6 +753,34 @@ static void load_sfx_into_voice(SfxVoice *v, AppSfx sfx) {
     case APP_SFX_ARROW_HIT:
         sfx_add(v, 340.0f, 120.0f, 38, 0.46f, WAVE_NOISE, 6.2f);
         sfx_add(v, 220.0f, 110.0f, 28, 0.34f, WAVE_TRI, 6.5f);
+        break;
+
+    case APP_SFX_RUNE_1:
+        sfx_add(v, 523.25f, 523.25f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+    case APP_SFX_RUNE_2:
+        sfx_add(v, 587.33f, 587.33f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+    case APP_SFX_RUNE_3:
+        sfx_add(v, 659.25f, 659.25f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+    case APP_SFX_RUNE_4:
+        sfx_add(v, 783.99f, 783.99f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+    case APP_SFX_RUNE_5:
+        sfx_add(v, 880.00f, 880.00f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+    case APP_SFX_RUNE_6:
+        sfx_add(v, 1046.50f, 1046.50f, 160, 0.50f, WAVE_BELL, 3.0f);
+        break;
+
+    case APP_SFX_ORB_TICK:
+        sfx_add(v, 1320.0f, 880.0f, 28, 0.44f, WAVE_BELL, 6.0f);
+        break;
+
+    case APP_SFX_ORB_BOOM:
+        sfx_add(v, 240.0f, 55.0f, 180, 0.62f, WAVE_NOISE, 2.8f);
+        sfx_add(v, 160.0f, 48.0f, 220, 0.52f, WAVE_TRI, 2.5f);
         break;
 
     default:

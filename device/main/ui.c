@@ -23,9 +23,12 @@
 #include "maze_app.h"
 #include "nvs.h"
 #include "pmic_axp2101.h"
+#include "rune_echo_app.h"
+#include "rune_orbs_app.h"
 #include "settings_app.h"
 #include "shufflepuck_app.h"
 #include "tilt_pong_app.h"
+#include "unstable_orb_app.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -48,6 +51,9 @@ static const AppDesc *const k_apps[] = {
     &k_alchemy_app,
     &k_archery_app,
     &k_dodger_app,
+    &k_rune_echo_app,
+    &k_unstable_orb_app,
+    &k_rune_orbs_app,
     &k_settings_app,
 };
 
@@ -68,6 +74,9 @@ static const AppBgmTrack k_app_bgm[APP_COUNT] = {
     APP_BGM_ALCHEMY,
     APP_BGM_ARCHERY,
     APP_BGM_DODGER,
+    APP_BGM_ECHO,
+    APP_BGM_ORB,
+    APP_BGM_RUNEORBS,
     APP_BGM_MENU,
 };
 
@@ -86,6 +95,9 @@ static const char *const k_app_nvs[APP_COUNT] = {
     "pocket_alch",   /* alchemy */
     "pocket_arch",   /* archery */
     "pocket_dodge",  /* dodger */
+    "pocket_echo",   /* rune_echo */
+    NULL,            /* unstable_orb */
+    "pocket_orbs",   /* rune_orbs */
     NULL,            /* settings */
 };
 
@@ -626,10 +638,10 @@ static void render_launcher(void) {
         position_carousel_cards();
 
         /* Seiten-Indikator-Punkte neu positionieren und faerben */
-        int step_dot = (APP_COUNT > 12) ? 12 : ((APP_COUNT > 9) ? 14 : ((APP_COUNT > 7) ? 16 : 18));
-        int act_w = (APP_COUNT > 12) ? 14 : 18;
-        int act_h = (APP_COUNT > 12) ? 7 : 8;
-        int inact_sz = (APP_COUNT > 12) ? 6 : 8;
+        int step_dot = (APP_COUNT > 15) ? 10 : ((APP_COUNT > 12) ? 12 : ((APP_COUNT > 9) ? 14 : ((APP_COUNT > 7) ? 16 : 18)));
+        int act_w = (APP_COUNT > 15) ? 12 : ((APP_COUNT > 12) ? 14 : 18);
+        int act_h = (APP_COUNT > 15) ? 6 : ((APP_COUNT > 12) ? 7 : 8);
+        int inact_sz = (APP_COUNT > 15) ? 5 : ((APP_COUNT > 12) ? 6 : 8);
         int total_w = (APP_COUNT - 1) * step_dot + act_w;
         int start_x = -total_w / 2 + act_w / 2;
         for (int i = 0; i < APP_COUNT; i++) {
