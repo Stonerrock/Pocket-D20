@@ -298,22 +298,22 @@ static void trigger_boom(void) {
         int win_p = first_alive();
         s_state = ORB_ST_VICTORY;
         app_audio_play(APP_SFX_LEVEL_UP);
-        char body[120];
+        char body[136];
         snprintf(body, sizeof(body),
-                 app_tr("Explosion bei Spieler %d!\n\nSieger: Spieler %d!",
-                        "Boom on Player %d!\n\nWinner: Player %d!"),
+                 app_tr("Spieler %d ist explodiert!\n\nSieger: Spieler %d!",
+                        "Player %d exploded!\n\nWinner: Player %d!"),
                  victim + 1, win_p + 1);
-        set_overlay(1, app_tr("SIEG!", "VICTORY!"), body,
-                    app_tr("NOCHMAL", "AGAIN"), 1);
+        set_overlay(1, app_tr("VERLIERER!", "LOSER!"), body,
+                    app_tr("NOCHMAL", "AGAIN"), 2);
     } else {
         s_state = ORB_ST_BOOM;
         s_cur_p = next_alive_after(victim);
-        char body[128];
+        char body[136];
         snprintf(body, sizeof(body),
                  app_tr("Spieler %d verliert 1 Herz! (%d uebrig)\nWeiter mit Spieler %d!",
                         "Player %d loses 1 heart! (%d left)\nNext: Player %d!"),
                  victim + 1, (int)s_hearts[victim], s_cur_p + 1);
-        set_overlay(1, app_tr("KABOOM!", "KABOOM!"), body,
+        set_overlay(1, app_tr("VERLIERER!", "LOSER!"), body,
                     app_tr("NAECHSTE RUNDE", "NEXT ROUND"), 2);
     }
 }
