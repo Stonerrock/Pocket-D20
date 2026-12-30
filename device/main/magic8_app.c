@@ -16,7 +16,7 @@
 
 static const char *TAG = "magic8";
 
-/* Geometrie & Tuning (aus Stonerrock/magic-8-ball magic8.h & assets_gen.h) */
+/* Geometrie & Tuning (aus rcostache230/magic-8-ball magic8.h & assets_gen.h) */
 #define M8_BALL_R           210.0f
 #define M8_WINDOW_R         220.0f
 #define M8_SPEC_X           (-68)

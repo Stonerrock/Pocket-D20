@@ -35,7 +35,7 @@ Third-Party Projects, Libraries & Assets
 
 Magic 8 Ball (adapted for the Magic 8-Ball Launcher App)
   Original author: Copyright (c) 2026 Razvan Costache
-  Referenced repository: https://github.com/Stonerrock/magic-8-ball
+  Original repository: https://github.com/rcostache230/magic-8-ball
   - Code, state choreography, QMI8658 orientation/shake tuning & answer texts
     (adapted into device/main/magic8_app.c, device/main/magic8_answers.h,
     device/main/imu_qmi8658.c):

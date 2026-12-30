@@ -62,7 +62,7 @@ The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **l
 - **Side buttons**: `PWR` rolls, short `BOOT` cycles the die type.
 
 ### 3. Magic 8-Ball (`magic8_app.h/.c`, `magic8_art.h/.c`, `magic8_answers.h`, `imu_qmi8658.h/.c`)
-Adapted from **Magic 8 Ball** (original: *Razvan Costache*, reference repo [`Stonerrock/magic-8-ball`](https://github.com/Stonerrock/magic-8-ball)).
+Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcostache230/magic-8-ball`](https://github.com/rcostache230/magic-8-ball)).
 - **Motion controls (QMI8658 IMU)**: Shake, hard shake (easter eggs), face-down flip (flip over & back up), and tilt parallax with spring physics for the floating "8" — also triggerable by tap or `PWR`.
 - **3 modes**: **Oracle** (with Common, Rare, Legendary incl. gold sparks, glitch effect, and secret easter eggs), **Classic** (the 20 traditional Magic 8-Ball answers), and **Roast** (with custom Roast artwork).
 - **156 bilingual answers (DE / EN)**: Tied directly to the global NVS language (plus a quick `DE`/`EN` toggle at the bottom).
@@ -175,7 +175,7 @@ idf.py -p /dev/ttyACM0 flash monitor
 ## Origins & Upstream Projects
 
 - **ProgressQuest-Esp32 / Tami** (*noperai42-eng*, MIT): Provides the original hardware/BSP foundation, fantasy sprites (`device/main/embed/*.img`), factory flash backup (`backups/20260920-144530/full-flash.bin`), and the historical idle-RPG desktop simulator in `app/` and `host/` (`Makefile` targets `make test`, `make sim`, `make gfx`). The ESP32-S3 device itself now runs **Pocket D20** as described above.
-- **Magic 8 Ball** (original: **Razvan Costache**, fork [`Stonerrock/magic-8-ball`](https://github.com/Stonerrock/magic-8-ball)): Basis for the Magic 8-Ball app, QMI8658 orientation & shake logic, and answer texts (**MIT License**), as well as the 26 original graphics in `device/main/embed_m8/*.imgz` (**CC BY-NC-SA 4.0**, non-commercial).
+- **Magic 8 Ball** (original: **Razvan Costache**, original repo [`rcostache230/magic-8-ball`](https://github.com/rcostache230/magic-8-ball)): Basis for the Magic 8-Ball app, QMI8658 orientation & shake logic, and answer texts (**MIT License**), as well as the 26 original graphics in `device/main/embed_m8/*.imgz` (**CC BY-NC-SA 4.0**, non-commercial).
 
 ---
 
