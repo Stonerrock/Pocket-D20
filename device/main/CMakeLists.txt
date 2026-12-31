@@ -11,7 +11,7 @@ idf_component_register(
          "shufflepuck_app.c" "insult_duel_app.c" "lemmings_app.c" "tilt_pong_app.c"
          "forge_app.c" "alchemy_app.c" "archery_app.c" "dodger_app.c"
          "rune_echo_app.c" "unstable_orb_app.c" "rune_orbs_app.c"
-         "dragon_flight_app.c" "lead_pouring_app.c" "settings_app.c"
+         "dragon_flight_app.c" "lead_pouring_app.c" "lindwurm_app.c" "settings_app.c"
          "magic8_art.c" "magic8_app.c" "art.c" "persist.c"
     INCLUDE_DIRS "."
     REQUIRES tami_sim nvs_flash spiffs esp_timer esp_lcd driver esp_driver_usb_serial_jtag

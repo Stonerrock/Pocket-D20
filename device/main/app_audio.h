@@ -41,7 +41,8 @@ typedef enum {
     APP_SFX_ORB_TICK,
     APP_SFX_ORB_BOOM,
     APP_SFX_WING_FLAP,
-    APP_SFX_LEAD_SIZZLE
+    APP_SFX_LEAD_SIZZLE,
+    APP_SFX_WYRM_EAT
 } AppSfx;
 
 typedef enum {
@@ -65,6 +66,7 @@ typedef enum {
     APP_BGM_RUNEORBS,
     APP_BGM_DRAGON,
     APP_BGM_LEAD,
+    APP_BGM_WYRM,
     APP_BGM_COUNT
 } AppBgmTrack;
 

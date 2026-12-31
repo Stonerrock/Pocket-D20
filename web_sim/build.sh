@@ -81,6 +81,7 @@ APP_SRCS=(
     "$REPO_ROOT/device/main/rune_orbs_app.c"
     "$REPO_ROOT/device/main/dragon_flight_app.c"
     "$REPO_ROOT/device/main/lead_pouring_app.c"
+    "$REPO_ROOT/device/main/lindwurm_app.c"
     "$REPO_ROOT/device/main/settings_app.c"
     "$REPO_ROOT/device/main/magic8_art.c"
     "$REPO_ROOT/device/main/magic8_app.c"

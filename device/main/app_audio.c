@@ -511,6 +511,18 @@ static const BgmStep k_bgm_lead[] = {
     {0,    N_E5,  BGM_HOLD},          {0,    0,     0},
 };
 
+/* 20. Lindwurm / Ouroboros: Hypnotischer D-Phrygischer Schlangen-Loop (16 Steps) */
+static const BgmStep k_bgm_wyrm[] = {
+    {N_D3, N_D5,  BGM_PM|BGM_KICK},   {N_D3, N_DS5, BGM_HOLD|BGM_HAT},
+    {0,    N_F5,  BGM_PM},            {N_DS3,N_D5,  BGM_PM|BGM_SNARE},
+    {N_D3, N_A5,  BGM_PM|BGM_KICK},   {0,    N_G5,  BGM_HOLD|BGM_HAT},
+    {N_F3, N_F5,  BGM_PM},            {N_DS3,N_DS5, BGM_HOLD|BGM_SNARE},
+    {N_D3, N_D5,  BGM_PM|BGM_KICK},   {N_A3, N_F5,  BGM_PM|BGM_HAT},
+    {N_D3, N_G5,  BGM_HOLD},          {N_C3, N_E5,  BGM_PM|BGM_SNARE},
+    {N_DS3,N_DS5, BGM_PM|BGM_KICK},   {N_D3, N_D5,  BGM_HOLD|BGM_HAT},
+    {N_A3, N_CS5, BGM_PM|BGM_SNARE},  {N_D3, N_D5,  BGM_HOLD|BGM_HAT},
+};
+
 typedef struct {
     const BgmStep *steps;
     int len;
@@ -538,6 +550,7 @@ static const BgmTrackDef k_bgm_tracks[APP_BGM_COUNT] = {
     {k_bgm_runeorbs, (int)(sizeof(k_bgm_runeorbs) / sizeof(k_bgm_runeorbs[0])), 225},
     {k_bgm_dragon,   (int)(sizeof(k_bgm_dragon) / sizeof(k_bgm_dragon[0])),     165},
     {k_bgm_lead,     (int)(sizeof(k_bgm_lead) / sizeof(k_bgm_lead[0])),         240},
+    {k_bgm_wyrm,     (int)(sizeof(k_bgm_wyrm) / sizeof(k_bgm_wyrm[0])),         175},
 };
 
 static float s_bgm_g1_ph = 0.0f;
@@ -833,6 +846,11 @@ static void load_sfx_into_voice(SfxVoice *v, AppSfx sfx) {
         sfx_add(v, 2800.0f, 1100.0f, 180, 0.58f, WAVE_NOISE, 1.6f);
         sfx_add(v, 1600.0f, 700.0f, 240, 0.46f, WAVE_NOISE, 2.2f);
         sfx_add(v, 900.0f, 380.0f, 240, 0.34f, WAVE_NOISE, 3.2f);
+        break;
+
+    case APP_SFX_WYRM_EAT:
+        sfx_add(v, 380.0f, 760.0f, 48, 0.36f, WAVE_SINE, 3.8f);
+        sfx_add(v, 783.99f, 1046.50f, 85, 0.42f, WAVE_BELL, 3.4f);
         break;
 
     default:

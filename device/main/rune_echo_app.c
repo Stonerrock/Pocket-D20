@@ -91,8 +91,6 @@ static lv_obj_t *s_ov_title;
 static lv_obj_t *s_ov_body;
 static lv_obj_t *s_ov_btn;
 
-static lv_obj_t *s_reset_btn;
-static lv_obj_t *s_mode_btn;
 static lv_timer_t *s_tm;
 
 static uint32_t now_ms(void) {
@@ -208,8 +206,6 @@ static void render_hud(void) {
                  app_tr("S", "P"), s_cur_p + 1, s_seq_len, alive_count(), s_num_players);
     }
     lv_label_set_text(s_hud_lab, buf);
-    app_set_btn_text(s_reset_btn, app_tr("Neu", "Reset"));
-    app_set_btn_text(s_mode_btn, app_tr("Modus", "Mode"));
 }
 
 static void set_core(const char *txt, lv_color_t bd, lv_color_t bg) {
@@ -223,8 +219,6 @@ static void show_menu(void) {
     clear_all_lit();
     set_runes_visible(0);
     set_overlay(0, "", "", "", 0);
-    app_set_hidden(s_reset_btn, 1);
-    app_set_hidden(s_mode_btn, 1);
     app_set_hidden(s_core, 1);
     set_menu_visible(1);
 
@@ -261,8 +255,6 @@ static void begin_solo_show(void) {
     set_overlay(0, "", "", "", 0);
     app_set_hidden(s_core, 0);
     set_runes_visible(1);
-    app_set_hidden(s_reset_btn, 0);
-    app_set_hidden(s_mode_btn, 0);
     set_core(app_tr("SCHAU\nGENAU!", "WATCH\nCLOSELY!"),
              lv_color_make(120, 198, 255), lv_color_make(16, 22, 34));
     render_hud();
@@ -281,8 +273,6 @@ static void show_pass_ready(const char *extra_line) {
     set_menu_visible(0);
     set_runes_visible(0);
     app_set_hidden(s_core, 1);
-    app_set_hidden(s_reset_btn, 1);
-    app_set_hidden(s_mode_btn, 1);
     char body[128];
     if (s_seq_len == 0) {
         snprintf(body, sizeof(body), "%s%s",
@@ -335,8 +325,6 @@ static void fail_solo(void) {
     app_audio_play(APP_SFX_GAME_OVER);
     set_runes_visible(0);
     app_set_hidden(s_core, 1);
-    app_set_hidden(s_reset_btn, 1);
-    app_set_hidden(s_mode_btn, 1);
 
     if (achieved > 0u && !s_hs_submitted && hs_qualifies(&s_hs, achieved)) {
         s_hs_submitted = 1;
@@ -368,8 +356,6 @@ static void fail_pass(void) {
         s_state = ECHO_ST_VICTORY;
         set_runes_visible(0);
         app_set_hidden(s_core, 1);
-        app_set_hidden(s_reset_btn, 1);
-        app_set_hidden(s_mode_btn, 1);
         app_audio_play(APP_SFX_LEVEL_UP);
         char body[112];
         snprintf(body, sizeof(body),
@@ -545,8 +531,6 @@ static void on_ov_btn(lv_event_t *e) {
         set_overlay(0, "", "", "", 0);
         set_runes_visible(1);
         app_set_hidden(s_core, 0);
-        app_set_hidden(s_reset_btn, 0);
-        app_set_hidden(s_mode_btn, 0);
         s_input_idx = 0;
         if (s_seq_len == 0) {
             s_state = ECHO_ST_PASS_ADD;
@@ -567,21 +551,6 @@ static void on_ov_btn(lv_event_t *e) {
         if (s_is_pass) start_pass();
         else start_solo();
     }
-}
-
-static void on_reset_btn(lv_event_t *e) {
-    (void)e;
-    if (!s_active) return;
-    app_audio_play(APP_SFX_CLICK);
-    if (s_is_pass) start_pass();
-    else start_solo();
-}
-
-static void on_mode_btn(lv_event_t *e) {
-    (void)e;
-    if (!s_active) return;
-    app_audio_play(APP_SFX_CLICK);
-    show_menu();
 }
 
 static void rune_echo_init(const AppHostCtx *ctx) {
@@ -733,19 +702,6 @@ static void rune_echo_init(const AppHostCtx *ctx) {
     lv_obj_align(s_ov_btn, LV_ALIGN_TOP_MID, 0, 304);
     lv_obj_set_ext_click_area(s_ov_btn, 12);
     app_set_hidden(s_ov_btn, 1);
-
-    /* Untere Spiel-Buttons */
-    s_reset_btn = app_make_btn(ctx->scr, "Neu", on_reset_btn, NULL);
-    lv_obj_set_size(s_reset_btn, 96, 34);
-    lv_obj_align(s_reset_btn, LV_ALIGN_TOP_MID, -56, 406);
-    lv_obj_set_ext_click_area(s_reset_btn, 10);
-    app_set_hidden(s_reset_btn, 1);
-
-    s_mode_btn = app_make_btn(ctx->scr, "Modus", on_mode_btn, NULL);
-    lv_obj_set_size(s_mode_btn, 96, 34);
-    lv_obj_align(s_mode_btn, LV_ALIGN_TOP_MID, 56, 406);
-    lv_obj_set_ext_click_area(s_mode_btn, 10);
-    app_set_hidden(s_mode_btn, 1);
 }
 
 static void rune_echo_enter(void) {
@@ -768,8 +724,6 @@ static void rune_echo_leave(void) {
     set_runes_visible(0);
     set_menu_visible(0);
     set_overlay(0, "", "", "", 0);
-    app_set_hidden(s_reset_btn, 1);
-    app_set_hidden(s_mode_btn, 1);
 }
 
 static void rune_echo_side_key(int dir) {

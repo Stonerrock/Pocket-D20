@@ -19,6 +19,7 @@
 #include "kaiser_app.h"
 #include "lead_pouring_app.h"
 #include "lemmings_app.h"
+#include "lindwurm_app.h"
 #include "lockpick_app.h"
 #include "lvgl.h"
 #include "magic8_app.h"
@@ -58,6 +59,7 @@ static const AppDesc *const k_apps[] = {
     &k_rune_orbs_app,
     &k_dragon_flight_app,
     &k_lead_pouring_app,
+    &k_lindwurm_app,
 };
 
 #define APP_COUNT ((int)(sizeof(k_apps) / sizeof(k_apps[0])))
@@ -82,6 +84,7 @@ static const AppBgmTrack k_app_bgm[APP_COUNT] = {
     APP_BGM_RUNEORBS,
     APP_BGM_DRAGON,
     APP_BGM_LEAD,
+    APP_BGM_WYRM,
 };
 
 static const char *const k_app_nvs[APP_COUNT] = {
@@ -104,6 +107,7 @@ static const char *const k_app_nvs[APP_COUNT] = {
     "pocket_orbs",   /* rune_orbs */
     "pocket_dragon", /* dragon_flight */
     NULL,            /* lead_pouring */
+    "pocket_wyrm",   /* lindwurm */
 };
 
 static int app_has_nvs_data(int idx) {
