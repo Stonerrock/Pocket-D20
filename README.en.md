@@ -12,7 +12,7 @@ You can install the ready-to-run firmware over USB-C directly from your browser 
 
 On the same page you can also try all 20 games before flashing via the **true 1:1 WebAssembly browser preview** (including touch/swipe, virtual tilt pad / arrow keys / phone tilt sensor, Web Audio & `localStorage` high scores).
 
-The static page files, merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.5.1**), and WebAssembly simulator live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
+The static page files, merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.6.0**), and WebAssembly simulator live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
 
 The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **large app cards**, a **swipe-down Settings overlay with game pause** (DE/EN, music, sound, volume & display brightness), **3D IMU zero calibration** for any holding angle, **synthesized audio with 21 original background music loops & 41 SFX** (via the built-in ES8311 speaker), an **AXP2101 battery indicator**, **real ESP32-S3 light sleep (3 min, touch-only wake)**, **contextual per-game save reset**, and **20 games**:
 
