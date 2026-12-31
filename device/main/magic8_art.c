@@ -50,10 +50,10 @@ DECL_IMGZ(m8_die_15);
 #ifdef __EMSCRIPTEN__
 typedef struct {
     const uint8_t *start;
-    size_t size;
+    const size_t *size;
 } ImgzBlob;
 
-#define BLOB(name) { name##_start, name##_size }
+#define BLOB(name) { name##_start, &name##_size }
 #else
 typedef struct {
     const uint8_t *start;
@@ -138,7 +138,7 @@ static int unpack_into(const ImgzBlob *blob, uint8_t *dst, size_t expected_sz) {
     }
     uLongf dest_len = (uLongf)expected_sz;
 #ifdef __EMSCRIPTEN__
-    uLong src_len = (uLong)blob->size;
+    uLong src_len = (uLong)(*blob->size);
 #else
     uLong src_len = (uLong)(blob->end - blob->start);
 #endif

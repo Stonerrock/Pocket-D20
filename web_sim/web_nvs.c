@@ -125,6 +125,24 @@ esp_err_t nvs_set_u8(nvs_handle_t h, const char *key, uint8_t val) {
     return ESP_OK;
 }
 
+esp_err_t nvs_get_u16(nvs_handle_t h, const char *key, uint16_t *out) {
+    if (h < 1 || h > MAX_HANDLES || !s_slots[h - 1].used || !key || !out) return ESP_ERR_INVALID_ARG;
+    char fk[96];
+    make_key(fk, sizeof(fk), h, key);
+    int v = 0;
+    if (!js_ls_get_num(fk, &v)) return ESP_ERR_NVS_NOT_FOUND;
+    *out = (uint16_t)(v & 0xFFFF);
+    return ESP_OK;
+}
+
+esp_err_t nvs_set_u16(nvs_handle_t h, const char *key, uint16_t val) {
+    if (h < 1 || h > MAX_HANDLES || !s_slots[h - 1].used || !key) return ESP_ERR_INVALID_ARG;
+    char fk[96];
+    make_key(fk, sizeof(fk), h, key);
+    js_ls_set_num(fk, (int)val);
+    return ESP_OK;
+}
+
 esp_err_t nvs_get_u32(nvs_handle_t h, const char *key, uint32_t *out) {
     if (h < 1 || h > MAX_HANDLES || !s_slots[h - 1].used || !key || !out) return ESP_ERR_INVALID_ARG;
     char fk[96];

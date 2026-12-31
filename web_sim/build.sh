@@ -108,6 +108,7 @@ CFLAGS=(
     -sUSE_ZLIB=1
     -Wno-unused-function
     -Wno-missing-field-initializers
+    -Wno-#warnings
 )
 
 # Compile in parallel object cache for fast CI builds
