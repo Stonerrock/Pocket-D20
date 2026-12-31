@@ -54,14 +54,18 @@ static uint32_t s_fuse_elapsed_ms = 0;
 static uint32_t s_next_tick_ms = 0;
 static uint32_t s_pass_until_ms = 0;
 static uint32_t s_last_tick_ms = 0;
-static float s_pulse_t = 0.0f;
+static uint32_t s_pause_at_ms = 0;
+static float s_pulse_ph = 0.0f;
+static uint32_t s_last_glow_ms = 0;
+static int s_last_glow_r = -1, s_last_glow_g = -1, s_last_glow_b = -1;
+static int s_last_core_r = -1, s_last_core_g = -1, s_last_core_b = -1;
 
 static OrbTask s_task = TASK_TAP3;
 static int s_prev_task = -1;
 static int s_tap_cnt = 0;
 static int s_target_rune = 0;
 static int s_tilt_dir = 0; /* 0=L, 1=R, 2=UP/VORNE, 3=DOWN/ZURUECK */
-static float s_task_zx = 0.0f, s_task_zy = 0.0f;
+static ImuTiltZero s_task_zero;
 static float s_tilt_hold_s = 0.0f;
 
 static float s_prev_ax = 0.0f, s_prev_ay = 0.0f, s_prev_az = 1.0f;
@@ -190,7 +194,7 @@ static void render_hud(void) {
     app_set_btn_text(s_mode_btn, app_tr("Spieler", "Players"));
 }
 
-static void update_orb_color(void) {
+static void update_orb_color(int force) {
     float p = (s_fuse_ms > 0) ? ((float)s_fuse_elapsed_ms / (float)s_fuse_ms) : 0.0f;
     if (p < 0.0f) p = 0.0f;
     if (p > 1.0f) p = 1.0f;
@@ -207,12 +211,34 @@ static void update_orb_color(void) {
         g = (uint8_t)(200 - t * 150);
         b = (uint8_t)(74 - t * 28);
     }
-    lv_obj_set_style_bg_color(s_orb_glow, lv_color_make(r, g, b), 0);
-    lv_obj_set_style_border_color(s_orb_core, lv_color_make(r, g, b), 0);
-    lv_obj_set_style_bg_color(s_orb_core, lv_color_make(r / 4, g / 4, b / 4), 0);
 
-    float wave = 0.5f + 0.5f * sinf(s_pulse_t * (5.0f + p * 14.0f));
-    lv_obj_set_style_bg_opa(s_orb_glow, (lv_opa_t)(65 + (int)(wave * 90.0f)), 0);
+    /* Opake Vormischung gegen den Hintergrund (14, 10, 20) — kein Alpha-Flackern */
+    float wave = 0.5f + 0.5f * sinf(s_pulse_ph);
+    float ga = 0.25f + wave * 0.42f;
+    int gr = (int)(14.0f + ((float)r - 14.0f) * ga);
+    int gg = (int)(10.0f + ((float)g - 10.0f) * ga);
+    int gb = (int)(20.0f + ((float)b - 20.0f) * ga);
+
+    if (force ||
+        abs(gr - s_last_glow_r) >= 2 ||
+        abs(gg - s_last_glow_g) >= 2 ||
+        abs(gb - s_last_glow_b) >= 2) {
+        s_last_glow_r = gr;
+        s_last_glow_g = gg;
+        s_last_glow_b = gb;
+        lv_obj_set_style_bg_color(s_orb_glow, lv_color_make((uint8_t)gr, (uint8_t)gg, (uint8_t)gb), 0);
+    }
+
+    if (force ||
+        abs((int)r - s_last_core_r) >= 2 ||
+        abs((int)g - s_last_core_g) >= 2 ||
+        abs((int)b - s_last_core_b) >= 2) {
+        s_last_core_r = (int)r;
+        s_last_core_g = (int)g;
+        s_last_core_b = (int)b;
+        lv_obj_set_style_border_color(s_orb_core, lv_color_make(r, g, b), 0);
+        lv_obj_set_style_bg_color(s_orb_core, lv_color_make(r / 4, g / 4, b / 4), 0);
+    }
 }
 
 static void assign_task(void) {
@@ -242,13 +268,9 @@ static void assign_task(void) {
         lv_label_set_text(s_orb_lab, app_tr("SCHUETTELN", "SHAKE"));
     } else if (s_task == TASK_TILT) {
         s_tilt_dir = (int)(esp_random() % 4u);
-        float ax = 0.0f, ay = 0.0f, az = 1.0f;
-        if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-            s_task_zx = -ay;
-            s_task_zy = -ax;
-        } else {
-            s_task_zx = 0.0f;
-            s_task_zy = 0.0f;
+        imu_tilt_zero_reset(&s_task_zero);
+        if (s_imu_ok) {
+            (void)imu_tilt_zero_capture(&s_task_zero);
         }
         static const char *const k_de[4] = {"LINKS", "RECHTS", "VORNE", "ZURUECK"};
         static const char *const k_en[4] = {"LEFT", "RIGHT", "FORWARD", "BACK"};
@@ -322,6 +344,9 @@ static void start_round(void) {
     lv_obj_set_style_bg_color(s_layer, lv_color_make(14, 10, 20), 0);
     s_fuse_ms = 14000u + (esp_random() % 16001u); /* 14..30s */
     s_fuse_elapsed_ms = 0;
+    s_pulse_ph = 0.0f;
+    s_last_glow_ms = 0;
+    s_pause_at_ms = 0;
     s_last_tick_ms = now_ms();
     s_next_tick_ms = s_last_tick_ms + 800u;
     s_prev_task = -1;
@@ -329,7 +354,7 @@ static void start_round(void) {
     set_overlay(0, "", "", "", 0);
     set_play_visible(1);
     assign_task();
-    update_orb_color();
+    update_orb_color(1);
 }
 
 static void start_match(void) {
@@ -359,16 +384,25 @@ static void show_menu(void) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
+        if (s_active && s_pause_at_ms == 0) {
+            s_pause_at_ms = now_ms();
+        }
         s_last_tick_ms = now_ms();
         return;
     }
     uint32_t now = now_ms();
+    if (s_pause_at_ms != 0) {
+        uint32_t pd = now - s_pause_at_ms;
+        s_pause_at_ms = 0;
+        s_next_tick_ms += pd;
+        s_pass_until_ms += pd;
+        s_last_tick_ms = now;
+    }
     uint32_t dt_ms = now - s_last_tick_ms;
     s_last_tick_ms = now;
     if (dt_ms > 60u) dt_ms = 60u;
     float dt = (float)dt_ms / 1000.0f;
-    s_pulse_t += dt;
 
     if (s_state != ORB_ST_PLAY && s_state != ORB_ST_PASS) return;
 
@@ -379,13 +413,18 @@ static void on_timer(lv_timer_t *tm) {
     }
 
     float p = (float)s_fuse_elapsed_ms / (float)s_fuse_ms;
+    s_pulse_ph += dt * (2.2f + p * 3.8f);
+    if (s_pulse_ph >= 6.2831853f) s_pulse_ph -= 6.2831853f;
     if ((int32_t)(now - s_next_tick_ms) >= 0) {
         app_audio_play(APP_SFX_ORB_TICK);
         uint32_t iv = (uint32_t)(850.0f - p * 710.0f);
         if (iv < 140u) iv = 140u;
         s_next_tick_ms = now + iv;
     }
-    update_orb_color();
+    if ((now - s_last_glow_ms) >= 50u) {
+        s_last_glow_ms = now;
+        update_orb_color(0);
+    }
 
     if (s_state == ORB_ST_PASS) {
         if ((int32_t)(now - s_pass_until_ms) >= 0) {
@@ -416,8 +455,8 @@ static void on_timer(lv_timer_t *tm) {
                     }
                 }
             } else if (s_task == TASK_TILT) {
-                float gx = -ay - s_task_zx;
-                float gy = -ax - s_task_zy;
+                float gx = 0.0f, gy = 0.0f;
+                imu_tilt_apply(&s_task_zero, ax, ay, az, &gx, &gy);
                 int ok = 0;
                 if (s_tilt_dir == 0 && gx < -0.42f) ok = 1;
                 else if (s_tilt_dir == 1 && gx > 0.42f) ok = 1;
@@ -544,8 +583,8 @@ static void unstable_orb_init(const AppHostCtx *ctx) {
     lv_obj_remove_style_all(s_orb_glow);
     lv_obj_set_size(s_orb_glow, 178, 178);
     lv_obj_set_style_radius(s_orb_glow, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(s_orb_glow, lv_color_make(64, 210, 250), 0);
-    lv_obj_set_style_bg_opa(s_orb_glow, LV_OPA_40, 0);
+    lv_obj_set_style_bg_color(s_orb_glow, lv_color_make(36, 98, 124), 0);
+    lv_obj_set_style_bg_opa(s_orb_glow, LV_OPA_COVER, 0);
     lv_obj_align(s_orb_glow, LV_ALIGN_CENTER, 0, ORB_CENTER_DY);
     lv_obj_set_clickable(s_orb_glow, false);
 
@@ -676,6 +715,7 @@ static void unstable_orb_enter(void) {
     s_active = 1;
     s_imu_ok = imu_qmi8658_init() ? 1 : 0;
     s_last_tick_ms = now_ms();
+    s_pause_at_ms = 0;
     app_set_hidden(s_layer, 0);
     show_menu();
     if (!s_tm) s_tm = lv_timer_create(on_timer, 25, NULL);

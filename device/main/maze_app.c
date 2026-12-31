@@ -367,8 +367,8 @@ static uint8_t s_item_taken[MAZE_MAX_ITEMS];
 /* Kugel-Physik */
 static float s_bx = 0.0f, s_by = 0.0f;
 static float s_vx = 0.0f, s_vy = 0.0f;
-static float s_fx = 0.0f, s_fy = 0.0f; /* Tiefpass-IMU */
-static float s_zero_x = 0.0f, s_zero_y = 0.0f; /* Nullpunkt-Kalibrierung */
+static float s_fx = 0.0f, s_fy = 0.0f, s_fz = 1.0f; /* Tiefpass-IMU */
+static ImuTiltZero s_zero; /* 3D-Nullpunkt-Kalibrierung */
 static float s_grace_s = 0.0f;
 static float s_flash_s = 0.0f;
 static int s_flash_kind = 0; /* 1=Gold, 2=Heilung, 3=Schaden */
@@ -1241,7 +1241,7 @@ static void check_triggers(const MazeLevel *lv) {
 
 static void on_maze_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -1308,20 +1308,17 @@ static void on_maze_timer(lv_timer_t *tm) {
         if (s_flash_s < 0.0f) s_flash_s = 0.0f;
     }
 
-    /* IMU auslesen & sehr schneller Tiefpass */
+    /* IMU auslesen & sehr schneller 3D-Tiefpass */
     float ax = 0.0f, ay = 0.0f, az = 1.0f;
     if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
         float a = dt / (0.020f + dt);
         s_fx += (ax - s_fx) * a;
         s_fy += (ay - s_fy) * a;
+        s_fz += (az - s_fz) * a;
     }
 
-    /* Verifiziertes Mapping Waveshare 1.75" AMOLED:
-     * links/rechts = -ay (-s_fy), oben/unten = -ax (-s_fx) */
-    float raw_gx = -s_fy;
-    float raw_gy = -s_fx;
-    float gx = raw_gx - s_zero_x;
-    float gy = raw_gy - s_zero_y;
+    float gx = 0.0f, gy = 0.0f;
+    imu_tilt_apply(&s_zero, s_fx, s_fy, s_fz, &gx, &gy);
     float gmag = sqrtf(gx * gx + gy * gy);
     if (gmag < IMU_DEADZONE_G) {
         gx = 0.0f;
@@ -1382,14 +1379,16 @@ static void on_zero_btn(lv_event_t *e) {
     if (!s_active || s_state != MAZE_ST_PLAY) {
         return;
     }
-    s_zero_x = clampf(-s_fy, -0.45f, 0.45f);
-    s_zero_y = clampf(-s_fx, -0.45f, 0.45f);
+    if (s_imu_ok) {
+        (void)imu_qmi8658_read_accel(&s_fx, &s_fy, &s_fz);
+        (void)imu_tilt_zero_capture(&s_zero);
+    }
     s_vx = 0.0f;
     s_vy = 0.0f;
     s_flash_kind = 2;
     s_flash_s = 0.22f;
     app_audio_play(APP_SFX_CLICK);
-    ESP_LOGI(TAG, "Nullpunkt gesetzt: zero=(%.3f, %.3f)", s_zero_x, s_zero_y);
+    ESP_LOGI(TAG, "3D-Nullpunkt gesetzt");
 }
 
 static void on_reset_btn(lv_event_t *e) {
@@ -1591,8 +1590,11 @@ static void maze_app_enter(void) {
     s_imu_ok = imu_qmi8658_init() ? 1 : 0;
     s_fx = 0.0f;
     s_fy = 0.0f;
-    s_zero_x = 0.0f;
-    s_zero_y = 0.0f;
+    s_fz = 1.0f;
+    imu_tilt_zero_reset(&s_zero);
+    if (s_imu_ok) {
+        (void)imu_qmi8658_read_accel(&s_fx, &s_fy, &s_fz);
+    }
     s_pulse_t = 0.0f;
     s_last_tick_ms = now_ms();
     s_last_bump_ms = 0;

@@ -818,7 +818,7 @@ static void poll_imu(uint32_t now) {
 
 static void on_m8_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         return;
     }
 

@@ -43,7 +43,7 @@ static uint32_t s_wins = 0;
 static uint32_t s_best_streak = 0;
 
 /* IMU Kalibrierung */
-static float s_zero_y = 0.0f;
+static ImuTiltZero s_zero;
 static float s_filt_tilt = 0.0f;
 
 /* Physik */
@@ -103,9 +103,8 @@ static void nvs_save(void) {
 }
 
 static void calibrate_zero(void) {
-    float ax = 0.0f, ay = 0.0f, az = 0.0f;
-    if (imu_qmi8658_ready() && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        s_zero_y = ay;
+    if (imu_qmi8658_ready()) {
+        (void)imu_tilt_zero_capture(&s_zero);
         s_filt_tilt = 0.0f;
     }
 }
@@ -152,7 +151,7 @@ static void reset_match(void) {
 
 static void pong_tick(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_game_over || app_host_is_screen_off()) {
+    if (!s_active || s_game_over || app_host_is_paused()) {
         return;
     }
     if (s_wall_cd > 0) {
@@ -162,10 +161,10 @@ static void pong_tick(lv_timer_t *tm) {
         s_hit_cd--;
     }
 
-    /* IMU-Steuerung: bewährte Achse aus Catacomb Maze (-ay = links/rechts) */
-    float ax = 0.0f, ay = 0.0f, az = 0.0f;
-    if (imu_qmi8658_ready() && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        float raw = -(ay - s_zero_y);
+    /* 3D-IMU-Steuerung (funktioniert in jedem Haltewinkel) */
+    float gx = 0.0f, gy = 0.0f;
+    if (imu_qmi8658_ready() && imu_tilt_read(&s_zero, &gx, &gy)) {
+        float raw = gx;
         if (fabsf(raw) < 0.025f) {
             raw = 0.0f;
         }

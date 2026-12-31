@@ -12,7 +12,7 @@ You can install the ready-to-run firmware over USB-C directly from your browser 
 
 The static page files and the merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.3.0**) live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
-The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **large app cards**, a permanently **golden Settings tile** (DE/EN, music, sound, volume & display brightness), **synthesized audio with 20 original background music loops & 40 SFX** (via the built-in ES8311 speaker), an **AXP2101 battery indicator**, **real ESP32-S3 light sleep (3 min, touch-only wake)**, **contextual per-game save reset**, and **20 apps (19 games + Settings)**:
+The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **large app cards**, a **swipe-down Settings overlay with game pause** (DE/EN, music, sound, volume & display brightness), **3D IMU zero calibration** for any holding angle, **synthesized audio with 20 original background music loops & 40 SFX** (via the built-in ES8311 speaker), an **AXP2101 battery indicator**, **real ESP32-S3 light sleep (3 min, touch-only wake)**, **contextual per-game save reset**, and **19 games**:
 
 1. **Dungeon D20** – Turn-based D&D d20 dungeon crawler
 2. **Dice Bag / Würfel-Beutel** – Polyhedral tabletop dice roller (d4 to d100) with animation, highlights, and history
@@ -20,20 +20,19 @@ The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **l
 4. **Catacomb Maze / Katakomben-Labyrinth** – RPG tilt maze (6 levels) with coins, traps, potions, per-level countdown, time-bonus points & high score
 5. **Lockpick Ring / Schlossknacker** – 25-level treasure-chest timing minigame with 3–5 pins, full-width touch, pin-click SFX, time bonus & Top-5 leaderboard
 6. **Pocket Kaiser** – Turn-based kingdom strategy with 1% tax steps, aging & mortality from age 21, in-game reset & Top-5 leaderboard
-7. **Tavern Puck / Tavernen-Puck** – Rune air-hockey on a tavern table with thumb-offset paddle and fair AI
+7. **Tavern Puck / Tavernen-Puck** – Tavern air-hockey on a tavern table with thumb-offset paddle and fair AI
 8. **Sword Quip / Schwert-Spott** – Insult sword duel against 3 tavern rivals with 12 original DE/EN comeback pairs
 9. **Mini Goblins / Mini-Goblins** – Single-screen puzzle with 3 levels (*Bridge, Dig, Stop, Glider*)
 10. **Shield Duel / Schild-Duell** – Knight shield duel controlled by tilt with zero calibration
-11. **Rune Forge / Runen-Schmiede** – 15-level anvil timing game (Iron Dagger to Mythic Runeblade) with Top-5 leaderboard
+11. **Ember Forge / Glutschmiede** – 15-level anvil timing game (Iron Dagger to Mythic Runeblade) with Top-5 leaderboard
 12. **Alchemy Cauldron / Alchemie-Kessel** – Tilt to pour exact Nightshade Venom, Dragon Acid & Quicksilver (tap switches vial, checkmarks & auto-brew) with Top-5 leaderboard
 13. **Archery Duel / Bogen-Turnier** – Round target with unsteady tilt crosshair, 2D wind (5 arrows) & Top-5 leaderboard
-14. **Rune Dodger / Katakomben-Flucht** – Circular fireball survival arena with coins & Top-5 leaderboard
+14. **Ember Dodge / Feuerflucht** – Circular fireball survival arena with coins & Top-5 leaderboard
 15. **Rune Echo / Runen-Echo** – Solo high score & Pass-and-Play (2–6 players) with 6 glowing runes & unique synth tones
 16. **Unstable Orb / Instabiler Kristall** – Pass-and-Play hot potato (2–6 players) with 4 quick mini-tasks & hidden fuse
-17. **Rune Orbs / Runen-Kugeln** – 15-level marble balance dexterity game (bubble-lid style) with glowing hazard rim from L8, pillars, countdown & Top-5 leaderboard
+17. **Silver Orbs / Silberkugeln** – 15-level marble balance dexterity game (bubble-lid style) with glowing hazard rim from L8, pillars, countdown & Top-5 leaderboard
 18. **Dragon Flight / Drachenflug** – Hold-to-rise cavern flyer with scrolling rock pillars, gold coins & Top-5 leaderboard
 19. **Oracle Cast / Bleigießen** – Interactive New Year metal-pouring oracle (melt, pour, sizzle & 18 shiny figures with DE/EN fortunes)
-20. **Settings / Einstellungen** – Golden Settings tile for language (DE/EN), music, sound/SFX, volume & display brightness
 
 ---
 
@@ -43,9 +42,9 @@ The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **l
 - **Modular app-host system** ([app_host.h](device/main/app_host.h), [ui.c](device/main/ui.c)) – new apps can be added with a single entry in `k_apps[]`. Pure **swipe navigation** (left/right) across a uniform 3-card carousel with large **`304×200` cards**, dot indicators, and **two-tap launching** (**1st tap** = gold highlight, **2nd tap** = launch).
 - **Global battery indicator (AXP2101)** ([pmic_axp2101.h](device/main/pmic_axp2101.h), [pmic_axp2101.c](device/main/pmic_axp2101.c)) – compact pill with charge bar, percentage, charging indicator (`+`), or `USB` when no battery is connected; visible in the launcher and top-right inside every app.
 - **Auto-dim & real ESP32-S3 light sleep** – after **1 minute** of inactivity the AMOLED dims proportionally to the configured brightness (~20%, min. 8%) and music ducks smoothly to ~28%; after **3 minutes** music stops and the ESP32-S3 enters **light sleep** (RAM and game state remain intact). **Wakes purely by touching the screen** (CST9217 touch IRQ `GPIO11`), with no hidden buttons required.
-- **Central Settings & contextual reset** – language (`pocket_cfg/lang`), music toggle (`pocket_cfg/bgm`), sound/SFX & volume (`pocket_cfg/snd`, `pocket_cfg/vol`), and **display brightness** (`pocket_cfg/bright`, `20–100%`) live inside the dedicated **Settings** tile. In the main menu the **`Reset`** button (with confirmation modal *Yes / No*) appears only for apps with saved data and erases only that single app's save/high score.
+- **Swipe-down Settings & contextual reset** – language (`pocket_cfg/lang`), music toggle (`pocket_cfg/bgm`), sound/SFX & volume (`pocket_cfg/snd`, `pocket_cfg/vol`), and **display brightness** (`pocket_cfg/bright`, `20–100%`) open anytime via **swiping down from the top** as an overlay (`lv_layer_top()`), cleanly pausing any running game. In the main menu the **`Reset`** button (with confirmation modal *Yes / No*) appears only for apps with saved data and erases only that single app's save/high score.
 - **Navigation**: Touch input (`LV_EVENT_PRESSED`) plus side buttons (`BOOT` / `PWR`). Return to the main menu from any app via the **`< Menu` / `< Menue`** button at the top or by **holding the `BOOT` button (~800 ms)**.
-- **Persistent Top-5 leaderboards** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – shared NVS module with a touch-friendly **4-letter name wheel** (`A–Z`, `0–9`, `.`, and space) used by Lockpick Ring, Pocket Kaiser, Rune Forge, Alchemy Cauldron, Archery Duel, Rune Dodger, Rune Echo, Rune Orbs, and Dragon Flight.
+- **Persistent Top-5 leaderboards** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – shared NVS module with a touch-friendly **4-letter name wheel** (`A–Z`, `0–9`, `.`, and space) used by Lockpick Ring, Pocket Kaiser, Ember Forge, Alchemy Cauldron, Archery Duel, Ember Dodge, Rune Echo, Silver Orbs, and Dragon Flight.
 
 ### 1. Dungeon D20 (`dungeon.h/.c`, `dungeon_app.h/.c`)
 - **Character creation**: 4 races (*Human, Orc, Elf, Undead*) × 4 classes (*Warrior, Ranger, Mage, Rogue*) with race/class bonuses, live stat preview (`HP / AC / +ATK`), and paper-doll preview.
@@ -85,7 +84,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 - **Fine tax & mortality**: Taxes in **`±1%` steps** (`5–30%`), starting age **20**, annual mortality risk starting at **age 21** (fever, hunting accident, poison, plague, or old age/heart failure at 45+, capped at 65), random events, and NVS persistence (`pocket_kaiser`) including a **Top-5 leaderboard with 4-letter name wheel**.
 
 ### 7. Tavern Puck / Tavernen-Puck (`shufflepuck_app.h/.c`)
-- **Rune air-hockey**: Dark wooden table with rune markings, 50 Hz physics, fair AI, first to 5 goals wins. Your paddle floats **28 px above your fingertip** so your thumb never obscures it. Wins & streak saved in NVS (`pocket_puck`).
+- **Tavern air-hockey**: Dark wooden table with rune markings, 50 Hz physics, fair AI, first to 5 goals wins. Your paddle floats **28 px above your fingertip** so your thumb never obscures it. Wins & streak saved in NVS (`pocket_puck`).
 
 ### 8. Sword Quip / Schwert-Spott (`insult_duel_app.h/.c`)
 - **Insult sword duel**: Face 3 tavern rivals (*Rustbeard*, *Captain Bladebane*, *Baron von Quip*). Pick the matching comeback from 3 buttons across 12 original bilingual fantasy/pirate quip pairs (first to 3 hits wins, NVS `pocket_duel`).
@@ -96,7 +95,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 ### 10. Shield Duel / Schild-Duell (`tilt_pong_app.h/.c`)
 - **Tilt pong**: Knight shield duel controlled via the **QMI8658 tilt sensor** (with `Zero` calibration), fair AI opponent, first to 5 goals wins, and NVS win streak (`pocket_tpong`).
 
-### 11. Rune Forge / Runen-Schmiede (`forge_app.h/.c`)
+### 11. Ember Forge / Glutschmiede (`forge_app.h/.c`)
 - **15-level anvil timing**: Forge weapons from Iron Dagger to Mythic Runeblade with faster sparks, narrower gold zones, anvil SFX, and a **Top-5 leaderboard** (`pocket_forge`).
 
 ### 12. Alchemy Cauldron / Alchemie-Kessel (`alchemy_app.h/.c`)
@@ -105,7 +104,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 ### 13. Archery Duel / Bogen-Turnier (`archery_app.h/.c`)
 - **Target & 2D wind**: Aim with the **QMI8658 tilt sensor** (with hand sway, arm fatigue & spring inertia), compensate for **2D wind**, and shoot 5 arrows per round at the tight 10-point center (`pocket_arch`, **Top-5 leaderboard**).
 
-### 14. Rune Dodger / Katakomben-Flucht (`dodger_app.h/.c`)
+### 14. Ember Dodge / Feuerflucht (`dodger_app.h/.c`)
 - **Survival arena**: Tilt to dodge accelerating fireballs in the circular arena and collect gold coins for the **Top-5 leaderboard** (`pocket_dodge`).
 
 ### 15. Rune Echo / Runen-Echo (`rune_echo_app.h/.c`)
@@ -114,7 +113,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 ### 16. Unstable Orb / Instabiler Kristall (`unstable_orb_app.h/.c`)
 - **Hot Potato (2–6 players)**: A pulsing crystal ticks faster toward a random hidden explosion. Complete quick mini-tasks (**tap 3×**, **shake**, **tilt**, or **tap the gold rune**) to pass it on — exploding costs 1 heart (start: 2 hearts).
 
-### 17. Rune Orbs / Runen-Kugeln (`rune_orbs_app.h/.c`)
+### 17. Silver Orbs / Silberkugeln (`rune_orbs_app.h/.c`)
 - **15-level marble balance dexterity**: Tilt 1 to 7 glowing orbs simultaneously into round recesses — with orb-to-orb physics, gentle capture, and pop-out on heavy tilt. Levels **8–11** apply `-3 s` on rim touch, levels **12–15** feature a lethal lava rim! (`+15 pts/s` time bonus & **Top-5 leaderboard** in `pocket_orbs`).
 
 ### 18. Dragon Flight / Drachenflug (`dragon_flight_app.h/.c`)
@@ -123,8 +122,8 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 ### 19. Oracle Cast / Bleigießen (`lead_pouring_app.h/.c`)
 - **4-phase New Year oracle**: Melt metal over a flickering candle → **tilt down & pour** → realistic **sizzle SFX & rising steam** → one of **18 shiny metallic figures** with a playful DE/EN fortune and instant *“Cast Again”* button.
 
-### 20. Settings / Einstellungen (`settings_app.h/.c`)
-- **Golden device tile**: Permanently highlighted in gold inside the carousel; controls language (`EN / DE`), music (`ON / OFF`), sound/SFX (`ON / OFF`), volume (`0–100%` in 20% steps), and **display brightness (`20–100%`)**, persisted in NVS (`pocket_cfg`).
+### Swipe-Down Settings (`settings_app.h/.c`)
+- **Overlay on `lv_layer_top()`**: Swipe down from the top inside the launcher or mid-game (pauses timers, countdowns & physics until closed); controls language (`EN / DE`), music (`ON / OFF`), sound/SFX (`ON / OFF`), volume (`0–100%` in 20% steps), and **display brightness (`20–100%`)**, persisted in NVS (`pocket_cfg`).
 
 ### Synthesized Audio & Music System (`app_audio.h/.c`)
 - Uses the built-in **ES8311 DAC** and **NS4150B amplifier** via `bsp_audio_codec_speaker_init()` (I2S1, 22050 Hz, 16-bit mono) in a dedicated FreeRTOS task (`app_sfx`, priority 6) pinned to **Core 1** with **real-time software mixing** (BGM + 2 parallel SFX voices).
@@ -139,7 +138,7 @@ Adapted from **Magic 8 Ball** (original: *Razvan Costache*, original repo [`rcos
 | MCU | ESP32-S3R8, 240 MHz, 16 MB Flash, 8 MB Octal PSRAM | Firmware, LVGL 9, PSRAM asset unpacking |
 | Display | CO5300 QSPI AMOLED, 466×466 round | Launcher, sprites, procedural arenas, animations |
 | Touch | CST9217 (I2C, `0x5A`) | All touch buttons (`LV_EVENT_PRESSED`) |
-| Motion | QMI8658 6-axis IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Shield Duel, Alchemy Cauldron, Archery Duel, Rune Dodger, Unstable Orb, Rune Orbs & Oracle Cast |
+| Motion | QMI8658 6-axis IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Shield Duel, Alchemy Cauldron, Archery Duel, Ember Dodge, Unstable Orb, Silver Orbs & Oracle Cast (3D zero for any holding angle) |
 | Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 40 SFX + 20 chiptune BGM loops (Core 1) |
 | Buttons | `BOOT` (`GPIO0`), `PWR` (TCA9554 P4) | Quick controls & hold `BOOT` = main menu |
 | Power | AXP2101 PMIC (I2C, `0x34`) | Live battery level, charging state & USB detection |

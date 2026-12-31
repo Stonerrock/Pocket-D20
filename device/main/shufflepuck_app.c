@@ -190,7 +190,10 @@ static void collide_paddle(float pad_x, float pad_y, float pad_vx, float pad_vy)
 
 static void physics_tick(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_game_over) {
+    if (!s_active || s_game_over || app_host_is_paused()) {
+        if (app_host_is_paused()) {
+            s_touching = 0;
+        }
         return;
     }
     if (s_last_wall_cd > 0) {
@@ -347,7 +350,10 @@ static void physics_tick(lv_timer_t *tm) {
 }
 
 static void on_touch_pad(lv_event_t *e) {
-    if (!s_active || s_game_over) {
+    if (!s_active || s_game_over || app_host_is_paused()) {
+        if (app_host_is_paused()) {
+            s_touching = 0;
+        }
         return;
     }
     lv_event_code_t code = lv_event_get_code(e);
@@ -554,8 +560,8 @@ const AppDesc k_shufflepuck_app = {
     .id = "shufflepuck",
     .title_de = "Tavernen-Puck",
     .title_en = "Tavern Puck",
-    .subtitle_de = "Runen-Airhockey",
-    .subtitle_en = "Rune Air-Hockey",
+    .subtitle_de = "Tavernen-Airhockey",
+    .subtitle_en = "Tavern Air-Hockey",
     .accent = 0,
     .init = puck_init,
     .enter = puck_enter,

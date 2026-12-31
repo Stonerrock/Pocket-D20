@@ -171,7 +171,7 @@ static float s_melt = 0.0f;       /* 0..100 */
 static float s_pour_t = 0.0f;     /* 0..0.65s */
 static float s_sizzle_t = 0.0f;   /* 0..1.6s */
 static float s_anim_t = 0.0f;
-static float s_zero_x = 0.0f, s_zero_y = 0.0f;
+static ImuTiltZero s_zero;
 static int s_shape_idx = 0;
 static int s_last_shape = -1;
 static uint32_t s_last_tick_ms = 0;
@@ -268,10 +268,8 @@ static void render_figure_buf(int idx) {
 }
 
 static void calibrate_zero(void) {
-    float ax = 0.0f, ay = 0.0f, az = 1.0f;
-    if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        s_zero_x = -ay;
-        s_zero_y = -ax;
+    if (s_imu_ok) {
+        (void)imu_tilt_zero_capture(&s_zero);
     }
 }
 
@@ -368,7 +366,7 @@ static void enter_reveal(void) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -418,10 +416,8 @@ static void on_timer(lv_timer_t *tm) {
             return;
         }
         if (s_imu_ok) {
-            float ax = 0.0f, ay = 0.0f, az = 1.0f;
-            if (imu_qmi8658_read_accel(&ax, &ay, &az)) {
-                float gx = -ay - s_zero_x;
-                float gy = -ax - s_zero_y;
+            float gx = 0.0f, gy = 0.0f;
+            if (imu_tilt_read(&s_zero, &gx, &gy)) {
                 /* Nur nach unten (Sued, +Y) kippen loest den Guss aus */
                 if (gy > 0.36f && fabsf(gx) < gy * 1.15f) {
                     app_host_notify_activity();

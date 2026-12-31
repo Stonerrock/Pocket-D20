@@ -58,7 +58,6 @@ static const AppDesc *const k_apps[] = {
     &k_rune_orbs_app,
     &k_dragon_flight_app,
     &k_lead_pouring_app,
-    &k_settings_app,
 };
 
 #define APP_COUNT ((int)(sizeof(k_apps) / sizeof(k_apps[0])))
@@ -83,7 +82,6 @@ static const AppBgmTrack k_app_bgm[APP_COUNT] = {
     APP_BGM_RUNEORBS,
     APP_BGM_DRAGON,
     APP_BGM_LEAD,
-    APP_BGM_MENU,
 };
 
 static const char *const k_app_nvs[APP_COUNT] = {
@@ -106,7 +104,6 @@ static const char *const k_app_nvs[APP_COUNT] = {
     "pocket_orbs",   /* rune_orbs */
     "pocket_dragon", /* dragon_flight */
     NULL,            /* lead_pouring */
-    NULL,            /* settings */
 };
 
 static int app_has_nvs_data(int idx) {
@@ -470,6 +467,7 @@ static void screen_set_state(ScreenPwrState next) {
         app_audio_set_music_duck(28);
         ESP_LOGI(TAG, "Display: DIM (%d%%)", dim);
     } else {
+        settings_drawer_close();
         app_audio_set_music(0);
         app_set_hidden(s_wake_overlay, 0);
         if (s_wake_overlay) {
@@ -502,6 +500,10 @@ void app_host_wake_from_sleep(void) {
 
 int app_host_is_screen_off(void) {
     return (s_pwr_state == PWR_OFF) ? 1 : 0;
+}
+
+int app_host_is_paused(void) {
+    return (s_pwr_state == PWR_OFF || settings_drawer_is_open()) ? 1 : 0;
 }
 
 static void on_wake_overlay_press(lv_event_t *e) {
@@ -575,9 +577,10 @@ static void render_launcher(void) {
         lv_obj_align(s_bat_pill, LV_ALIGN_TOP_MID, 0, 12);
     } else {
         lv_obj_set_size(s_back_btn, 74, 24);
-        lv_obj_align(s_back_btn, LV_ALIGN_TOP_MID, -36, 20);
-        lv_obj_align(s_bat_pill, LV_ALIGN_TOP_MID, 40, 20);
+        lv_obj_align(s_back_btn, LV_ALIGN_TOP_MID, -46, 20);
+        lv_obj_align(s_bat_pill, LV_ALIGN_TOP_MID, 44, 20);
     }
+    settings_drawer_set_in_game(!in_home);
 
     app_set_btn_text(s_back_btn, app_tr("< Menue", "< Menu"));
     app_set_btn_text(s_reset_saves_btn, app_tr("Reset", "Reset"));
@@ -745,6 +748,9 @@ static void launch_app(int idx) {
 
 void app_host_refresh_lang(void) {
     app_set_btn_text(s_back_btn, app_tr("< Menue", "< Menu"));
+    if (s_active_app < 0) {
+        render_launcher();
+    }
 }
 
 void app_host_return_home(void) {
@@ -957,7 +963,8 @@ static void on_host_timer(lv_timer_t *tm) {
         if (s_boot_hold_ticks < BOOT_HOLD_TICKS) {
             s_boot_hold_ticks++;
         }
-        if (!s_boot_hold_fired && s_active_app >= 0 && s_boot_hold_ticks >= BOOT_HOLD_TICKS) {
+        if (!s_boot_hold_fired && s_active_app >= 0 && !settings_drawer_is_open() &&
+            s_boot_hold_ticks >= BOOT_HOLD_TICKS) {
             s_boot_hold_fired = 1;
             app_host_return_home();
             return;
@@ -973,7 +980,8 @@ static void on_host_timer(lv_timer_t *tm) {
         update_battery_ui();
     }
 
-    if (s_active_app >= 0 && s_active_app < APP_COUNT && k_apps[s_active_app]->tick) {
+    if (!settings_drawer_is_open() &&
+        s_active_app >= 0 && s_active_app < APP_COUNT && k_apps[s_active_app]->tick) {
         k_apps[s_active_app]->tick();
     }
 }
@@ -1187,10 +1195,13 @@ void tami_ui_init(TamiAdventurer *adv, TamiRng *rng, int64_t *now) {
     /* Gemeinsames Top-5-Namensrad ueber allen App-Objekten */
     hs_picker_init(&s_ctx);
 
+    /* Swipe-Down-Einstellungs-Overlay auf lv_layer_top() */
+    settings_drawer_init();
+
     /* Globaler kleiner Zurueck-Button oben mittig */
     s_back_btn = app_make_btn(scr, "< Menue", on_back_btn, NULL);
     lv_obj_set_size(s_back_btn, 74, 24);
-    lv_obj_align(s_back_btn, LV_ALIGN_TOP_MID, -36, 20);
+    lv_obj_align(s_back_btn, LV_ALIGN_TOP_MID, -46, 20);
     lv_obj_set_style_radius(s_back_btn, 13, 0);
     lv_obj_set_style_border_width(s_back_btn, 1, 0);
     lv_obj_t *blab = lv_obj_get_child(s_back_btn, 0);
@@ -1252,8 +1263,8 @@ void tami_ui_init(TamiAdventurer *adv, TamiRng *rng, int64_t *now) {
     lv_obj_set_clickable(s_bat_lab, false);
     lv_label_set_text(s_bat_lab, "--%");
 
-    /* Vollflaechiges Touch-Wake-Overlay (ueber allen Buttons, nur sichtbar wenn OFF) */
-    s_wake_overlay = lv_obj_create(scr);
+    /* Vollflaechiges Touch-Wake-Overlay auf lv_layer_top() (ueber Drawer & Buttons) */
+    s_wake_overlay = lv_obj_create(lv_layer_top());
     lv_obj_set_size(s_wake_overlay, 466, 466);
     lv_obj_center(s_wake_overlay);
     lv_obj_set_style_bg_color(s_wake_overlay, lv_color_black(), 0);
@@ -1299,6 +1310,14 @@ void tami_ui_side_key(int dir) {
         return;
     }
     app_host_notify_activity();
+
+    if (settings_drawer_is_open()) {
+        if (dir < 0) {
+            app_audio_play(APP_SFX_CLICK);
+            settings_drawer_close();
+        }
+        return;
+    }
 
     if (s_active_app < 0) {
         /* Im Hauptmenue: BOOT (-1) blaettert weiter, PWR (+1) startet */

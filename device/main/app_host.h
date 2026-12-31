@@ -27,6 +27,7 @@ void app_host_refresh_lang(void);
 void app_host_notify_activity(void);
 void app_host_wake_from_sleep(void);
 int app_host_is_screen_off(void);
+int app_host_is_paused(void);
 int app_host_get_brightness(void);
 void app_host_set_brightness(int pct);
 int app_host_step_brightness(int delta_pct);

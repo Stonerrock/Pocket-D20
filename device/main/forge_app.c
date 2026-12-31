@@ -434,7 +434,7 @@ static void do_strike(void) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -703,7 +703,7 @@ static void forge_enter(void) {
     start_run();
     if (!s_tm) s_tm = lv_timer_create(on_timer, 20, NULL);
     else lv_timer_resume(s_tm);
-    ESP_LOGI(TAG, "Runen-Schmiede aktiv (Best=%lu, BestLvl=%lu)",
+    ESP_LOGI(TAG, "Glutschmiede aktiv (Best=%lu, BestLvl=%lu)",
              (unsigned long)s_best_score, (unsigned long)s_best_lvl);
 }
 
@@ -732,8 +732,8 @@ static void forge_side_key(int dir) {
 
 const AppDesc k_forge_app = {
     .id = "forge",
-    .title_de = "Runen-Schmiede",
-    .title_en = "Rune Forge",
+    .title_de = "Glutschmiede",
+    .title_en = "Ember Forge",
     .subtitle_de = "15 Schmiede-Stufen",
     .subtitle_en = "15-Level Forging",
     .accent = 0,

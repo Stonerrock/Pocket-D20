@@ -91,8 +91,8 @@ static float s_hold_win_s = 0.0f;
 static HsTable s_hs;
 static int s_hs_submitted = 0;
 
-static float s_zero_x = 0.0f, s_zero_y = 0.0f;
-static float s_fx = 0.0f, s_fy = 0.0f;
+static ImuTiltZero s_zero;
+static float s_fx = 0.0f, s_fy = 0.0f, s_fz = 1.0f;
 
 static Vec2 s_holes[MAX_ORBS];
 static int8_t s_hole_owner[MAX_ORBS];
@@ -130,10 +130,6 @@ static lv_timer_t *s_tm;
 
 static uint32_t now_ms(void) {
     return (uint32_t)(esp_timer_get_time() / 1000ULL);
-}
-
-static float clampf(float v, float lo, float hi) {
-    return (v < lo) ? lo : ((v > hi) ? hi : v);
 }
 
 static void format_sec(uint32_t sec, char *buf, size_t len) {
@@ -346,7 +342,7 @@ static void on_orbs_hs_done(const char *name4, void *ud) {
     char body[192];
     hs_format_lines(&s_hs, body, sizeof(body), " P");
     s_state = ORBS_ST_GAMEOVER;
-    set_overlay(1, app_tr("TOP 5 KUGELN", "TOP 5 ORBS"), body,
+    set_overlay(1, app_tr("TOP 5 KUGELN", "TOP 5 SILVER"), body,
                 app_tr("NOCHMAL", "AGAIN"), 1);
 }
 
@@ -500,7 +496,7 @@ static void step_physics(float dt, float gx, float gy, float gmag, uint32_t now)
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -562,10 +558,10 @@ static void on_timer(lv_timer_t *tm) {
         float a = dt / (0.025f + dt);
         s_fx += (ax - s_fx) * a;
         s_fy += (ay - s_fy) * a;
+        s_fz += (az - s_fz) * a;
     }
-    /* Verifiziertes 180-Grad-Mapping */
-    float gx = -s_fy - s_zero_x;
-    float gy = -s_fx - s_zero_y;
+    float gx = 0.0f, gy = 0.0f;
+    imu_tilt_apply(&s_zero, s_fx, s_fy, s_fz, &gx, &gy);
     float gmag = sqrtf(gx * gx + gy * gy);
     if (gmag < 0.02f) {
         gx = 0.0f;
@@ -708,8 +704,10 @@ static void on_timer(lv_timer_t *tm) {
 static void on_zero(lv_event_t *e) {
     (void)e;
     if (!s_active || s_state != ORBS_ST_PLAY) return;
-    s_zero_x = clampf(-s_fy, -0.45f, 0.45f);
-    s_zero_y = clampf(-s_fx, -0.45f, 0.45f);
+    if (s_imu_ok) {
+        (void)imu_qmi8658_read_accel(&s_fx, &s_fy, &s_fz);
+        (void)imu_tilt_zero_capture(&s_zero);
+    }
     app_audio_play(APP_SFX_CLICK);
 }
 
@@ -727,7 +725,7 @@ static void on_top5(lv_event_t *e) {
     char body[192];
     hs_format_lines(&s_hs, body, sizeof(body), " P");
     s_state = ORBS_ST_TOP5;
-    set_overlay(1, app_tr("TOP 5 KUGELN", "TOP 5 ORBS"), body,
+    set_overlay(1, app_tr("TOP 5 KUGELN", "TOP 5 SILVER"), body,
                 app_tr("SCHLIESSEN", "CLOSE"), 0);
 }
 
@@ -919,10 +917,14 @@ static void rune_orbs_enter(void) {
     s_active = 1;
     nvs_load();
     s_imu_ok = imu_qmi8658_init() ? 1 : 0;
-    s_zero_x = 0.0f;
-    s_zero_y = 0.0f;
     s_fx = 0.0f;
     s_fy = 0.0f;
+    s_fz = 1.0f;
+    imu_tilt_zero_reset(&s_zero);
+    if (s_imu_ok) {
+        (void)imu_qmi8658_read_accel(&s_fx, &s_fy, &s_fz);
+        (void)imu_tilt_zero_capture(&s_zero);
+    }
     s_rim_flash_s = 0.0f;
     lv_obj_set_style_bg_color(s_layer, lv_color_make(12, 10, 14), 0);
     s_last_act_ms = now_ms();
@@ -930,7 +932,7 @@ static void rune_orbs_enter(void) {
     start_run();
     if (!s_tm) s_tm = lv_timer_create(on_timer, 20, NULL);
     else lv_timer_resume(s_tm);
-    ESP_LOGI(TAG, "Runen-Kugeln aktiv (IMU=%s, Best=%lu)", s_imu_ok ? "OK" : "FEHLER", (unsigned long)s_best);
+    ESP_LOGI(TAG, "Silberkugeln aktiv (IMU=%s, Best=%lu)", s_imu_ok ? "OK" : "FEHLER", (unsigned long)s_best);
 }
 
 static void rune_orbs_leave(void) {
@@ -956,8 +958,8 @@ static void rune_orbs_side_key(int dir) {
 
 const AppDesc k_rune_orbs_app = {
     .id = "rune_orbs",
-    .title_de = "Runen-Kugeln",
-    .title_en = "Rune Orbs",
+    .title_de = "Silberkugeln",
+    .title_en = "Silver Orbs",
     .subtitle_de = "15 Level & Gefahren-Rand",
     .subtitle_en = "15 Levels & Hazard Rim",
     .accent = 0,

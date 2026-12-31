@@ -42,7 +42,7 @@ static HsTable s_hs;
 static int s_hs_submitted = 0;
 
 static float s_px = 0.0f, s_py = 0.0f;
-static float s_zero_x = 0.0f, s_zero_y = 0.0f;
+static ImuTiltZero s_zero;
 static float s_grace_s = 0.0f;
 static float s_spawn_s = 0.9f;
 static float s_cx = 60.0f, s_cy = -40.0f;
@@ -96,10 +96,8 @@ static void nvs_save(void) {
 }
 
 static void calibrate_zero(void) {
-    float ax = 0.0f, ay = 0.0f, az = 1.0f;
-    if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        s_zero_x = -ay;
-        s_zero_y = -ax;
+    if (s_imu_ok) {
+        (void)imu_tilt_zero_capture(&s_zero);
     }
 }
 
@@ -202,7 +200,7 @@ static void on_dodge_hs_done(const char *name4, void *ud) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_state != DDG_ST_PLAY || app_host_is_screen_off()) {
+    if (!s_active || s_state != DDG_ST_PLAY || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -221,10 +219,8 @@ static void on_timer(lv_timer_t *tm) {
     }
 
     if (s_imu_ok) {
-        float ax = 0.0f, ay = 0.0f, az = 1.0f;
-        if (imu_qmi8658_read_accel(&ax, &ay, &az)) {
-            float gx = -ay - s_zero_x;
-            float gy = -ax - s_zero_y;
+        float gx = 0.0f, gy = 0.0f;
+        if (imu_tilt_read(&s_zero, &gx, &gy)) {
             if (fabsf(gx) < 0.03f) gx = 0.0f;
             if (fabsf(gy) < 0.03f) gy = 0.0f;
             if (fabsf(gx) > 0.08f || fabsf(gy) > 0.08f) app_host_notify_activity();
@@ -489,7 +485,7 @@ static void dodger_enter(void) {
     start_run();
     if (!s_tm) s_tm = lv_timer_create(on_timer, 20, NULL);
     else lv_timer_resume(s_tm);
-    ESP_LOGI(TAG, "Katakomben-Flucht aktiv (Best=%lu)", (unsigned long)s_best);
+    ESP_LOGI(TAG, "Feuerflucht aktiv (Best=%lu)", (unsigned long)s_best);
 }
 
 static void dodger_leave(void) {
@@ -511,8 +507,8 @@ static void dodger_side_key(int dir) {
 
 const AppDesc k_dodger_app = {
     .id = "dodger",
-    .title_de = "Katakomben-Flucht",
-    .title_en = "Rune Dodger",
+    .title_de = "Feuerflucht",
+    .title_en = "Ember Dodge",
     .subtitle_de = "Feuerball-Arena",
     .subtitle_en = "Fireball Survival",
     .accent = 0,
