@@ -4,6 +4,7 @@
 #include "app_lang.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "highscores.h"
 #include "nvs.h"
 
 #include <math.h>
@@ -42,6 +43,9 @@ static int s_score_you = 0;
 static int s_cur_streak = 0;
 static uint32_t s_wins = 0;
 static uint32_t s_best_streak = 0;
+static HsTable s_hs;
+static int s_top5_open = 0;
+static uint32_t s_pending_score = 0;
 
 /* Physik */
 static float s_px = TBL_MID_X, s_py = TBL_MID_Y;
@@ -65,6 +69,11 @@ static lv_obj_t *s_banner;
 static lv_obj_t *s_banner_lab;
 static lv_obj_t *s_touch_pad;
 static lv_obj_t *s_reset_btn;
+static lv_obj_t *s_top5_btn;
+static lv_obj_t *s_top5_box;
+static lv_obj_t *s_top5_title;
+static lv_obj_t *s_top5_body;
+static lv_obj_t *s_top5_close_btn;
 static lv_timer_t *s_tm;
 
 static float clampf(float v, float lo, float hi) {
@@ -91,6 +100,7 @@ static void nvs_load(void) {
         }
         nvs_close(h);
     }
+    hs_load(NVS_NS, &s_hs);
 }
 
 static void nvs_save(void) {
@@ -117,6 +127,36 @@ static void update_hud(void) {
     lv_label_set_text(s_score_lab, buf);
     app_set_btn_text(s_reset_btn, s_game_over ? app_tr("Nochmal", "Play Again")
                                               : app_tr("Neu", "Reset"));
+    app_set_btn_text(s_top5_btn, "Top 5");
+}
+
+static void show_top5_overlay(int show, const char *btn_txt) {
+    s_top5_open = show ? 1 : 0;
+    app_set_hidden(s_top5_box, !show);
+    app_set_hidden(s_top5_close_btn, !show);
+    app_set_hidden(s_touch_pad, show);
+    app_set_hidden(s_reset_btn, show);
+    app_set_hidden(s_top5_btn, show);
+    if (show) {
+        s_touching = 0;
+        char body[192];
+        hs_format_lines(&s_hs, body, sizeof(body), " P");
+        lv_label_set_text(s_top5_title, "TOP 5 PUCK");
+        lv_label_set_text(s_top5_body, body);
+        app_set_btn_text(s_top5_close_btn, btn_txt);
+        app_style_btn(s_top5_close_btn, s_game_over ? 1 : 0);
+    }
+}
+
+static void on_top5_btn(lv_event_t *e);
+static void on_top5_close_btn(lv_event_t *e);
+
+static void on_puck_hs_done(const char *name4, void *ud) {
+    (void)ud;
+    if (!s_active) return;
+    hs_insert(&s_hs, name4, s_pending_score, (uint16_t)s_cur_streak);
+    hs_save(NVS_NS, &s_hs);
+    show_top5_overlay(1, app_tr("SCHLIESSEN", "CLOSE"));
 }
 
 static void serve_puck(int toward_you) {
@@ -190,8 +230,8 @@ static void collide_paddle(float pad_x, float pad_y, float pad_vx, float pad_vy)
 
 static void physics_tick(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_game_over || app_host_is_paused()) {
-        if (app_host_is_paused()) {
+    if (!s_active || s_game_over || s_top5_open || hs_picker_is_open() || app_host_is_paused()) {
+        if (s_top5_open || hs_picker_is_open() || app_host_is_paused()) {
             s_touching = 0;
         }
         return;
@@ -297,6 +337,16 @@ static void physics_tick(lv_timer_t *tm) {
                 lv_obj_set_style_text_color(s_banner_lab, lv_color_make(255, 232, 132), 0);
                 app_set_hidden(s_banner, 0);
                 app_audio_play(APP_SFX_LEVEL_UP);
+                uint32_t score = (uint32_t)s_cur_streak * 100u + (uint32_t)(WIN_GOALS - s_score_ai) * 20u;
+                if (hs_qualifies(&s_hs, score)) {
+                    s_pending_score = score;
+                    char sub[48];
+                    snprintf(sub, sizeof(sub), app_tr("Score: %lu P", "Score: %lu pts"), (unsigned long)score);
+                    app_set_hidden(s_touch_pad, 1);
+                    app_set_hidden(s_reset_btn, 1);
+                    app_set_hidden(s_top5_btn, 1);
+                    hs_picker_open(app_tr("NEUE TOP 5!", "NEW TOP 5!"), sub, on_puck_hs_done, NULL);
+                }
             } else {
                 serve_puck(0);
             }
@@ -350,8 +400,8 @@ static void physics_tick(lv_timer_t *tm) {
 }
 
 static void on_touch_pad(lv_event_t *e) {
-    if (!s_active || s_game_over || app_host_is_paused()) {
-        if (app_host_is_paused()) {
+    if (!s_active || s_game_over || s_top5_open || hs_picker_is_open() || app_host_is_paused()) {
+        if (s_top5_open || hs_picker_is_open() || app_host_is_paused()) {
             s_touching = 0;
         }
         return;
@@ -511,8 +561,8 @@ static void puck_init(const AppHostCtx *ctx) {
     app_set_hidden(s_touch_pad, 1);
 
     s_reset_btn = app_make_btn(ctx->scr, "Neu", on_reset_btn, NULL);
-    lv_obj_set_size(s_reset_btn, 128, 32);
-    lv_obj_align(s_reset_btn, LV_ALIGN_TOP_MID, 0, 402);
+    lv_obj_set_size(s_reset_btn, 104, 34);
+    lv_obj_align(s_reset_btn, LV_ALIGN_TOP_MID, -58, 402);
     lv_obj_set_ext_click_area(s_reset_btn, 8);
     lv_obj_t *rlab = lv_obj_get_child(s_reset_btn, 0);
     if (rlab) {
@@ -520,17 +570,76 @@ static void puck_init(const AppHostCtx *ctx) {
     }
     app_set_hidden(s_reset_btn, 1);
 
+    s_top5_btn = app_make_btn(ctx->scr, "Top 5", on_top5_btn, NULL);
+    lv_obj_set_size(s_top5_btn, 104, 34);
+    lv_obj_align(s_top5_btn, LV_ALIGN_TOP_MID, 58, 402);
+    lv_obj_set_ext_click_area(s_top5_btn, 8);
+    lv_obj_t *tlab = lv_obj_get_child(s_top5_btn, 0);
+    if (tlab) {
+        lv_obj_set_style_text_font(tlab, &lv_font_montserrat_14, 0);
+    }
+    app_set_hidden(s_top5_btn, 1);
+
+    s_top5_box = lv_obj_create(s_layer);
+    lv_obj_set_size(s_top5_box, 290, 168);
+    lv_obj_align(s_top5_box, LV_ALIGN_TOP_MID, 0, 148);
+    lv_obj_set_style_bg_color(s_top5_box, lv_color_make(14, 12, 20), 0);
+    lv_obj_set_style_bg_opa(s_top5_box, LV_OPA_90, 0);
+    lv_obj_set_style_radius(s_top5_box, 16, 0);
+    lv_obj_set_style_border_color(s_top5_box, lv_color_make(224, 186, 102), 0);
+    lv_obj_set_style_border_width(s_top5_box, 2, 0);
+    lv_obj_set_scrollable(s_top5_box, false);
+    lv_obj_set_clickable(s_top5_box, false);
+    app_set_hidden(s_top5_box, 1);
+
+    s_top5_title = lv_label_create(s_top5_box);
+    lv_obj_set_style_text_font(s_top5_title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(s_top5_title, lv_color_make(255, 224, 130), 0);
+    lv_obj_align(s_top5_title, LV_ALIGN_TOP_MID, 0, 6);
+
+    s_top5_body = lv_label_create(s_top5_box);
+    lv_obj_set_width(s_top5_body, 260);
+    lv_label_set_long_mode(s_top5_body, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(s_top5_body, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(s_top5_body, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_top5_body, lv_color_make(238, 228, 208), 0);
+    lv_obj_align(s_top5_body, LV_ALIGN_TOP_MID, 0, 40);
+
+    s_top5_close_btn = app_make_btn(ctx->scr, "SCHLIESSEN", on_top5_close_btn, NULL);
+    lv_obj_set_size(s_top5_close_btn, 196, 44);
+    lv_obj_align(s_top5_close_btn, LV_ALIGN_TOP_MID, 0, 298);
+    lv_obj_set_ext_click_area(s_top5_close_btn, 12);
+    app_set_hidden(s_top5_close_btn, 1);
+
     s_tm = lv_timer_create(physics_tick, 20, NULL);
     lv_timer_pause(s_tm);
+}
+
+static void on_top5_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(1, app_tr("SCHLIESSEN", "CLOSE"));
+}
+
+static void on_top5_close_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || !s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(0, "");
 }
 
 static void puck_enter(void) {
     s_active = 1;
     s_touching = 0;
+    s_top5_open = 0;
     nvs_load();
     app_set_hidden(s_layer, 0);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
     app_set_hidden(s_touch_pad, 0);
     app_set_hidden(s_reset_btn, 0);
+    app_set_hidden(s_top5_btn, 0);
     reset_match();
     if (s_tm) {
         lv_timer_resume(s_tm);
@@ -542,12 +651,17 @@ static void puck_enter(void) {
 static void puck_leave(void) {
     s_active = 0;
     s_touching = 0;
+    s_top5_open = 0;
+    hs_picker_close();
     if (s_tm) {
         lv_timer_pause(s_tm);
     }
     app_set_hidden(s_layer, 1);
     app_set_hidden(s_touch_pad, 1);
     app_set_hidden(s_reset_btn, 1);
+    app_set_hidden(s_top5_btn, 1);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
 }
 
 static void puck_side_key(int dir) {

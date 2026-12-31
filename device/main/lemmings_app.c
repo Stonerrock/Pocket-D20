@@ -3,6 +3,7 @@
 #include "app_audio.h"
 #include "app_lang.h"
 #include "esp_log.h"
+#include "highscores.h"
 #include "nvs.h"
 
 #include <stdint.h>
@@ -123,6 +124,9 @@ static int s_dead = 0;
 static int s_done = 0;
 static uint8_t s_solved_mask = 0;
 static uint32_t s_total_saved = 0;
+static HsTable s_hs;
+static int s_top5_open = 0;
+static uint32_t s_pending_score = 0;
 
 /* UI */
 static lv_obj_t *s_layer;
@@ -136,6 +140,11 @@ static lv_obj_t *s_field_hit;
 static lv_obj_t *s_tool_btn[4];
 static lv_obj_t *s_reset_btn;
 static lv_obj_t *s_next_lvl_btn;
+static lv_obj_t *s_top5_btn;
+static lv_obj_t *s_top5_box;
+static lv_obj_t *s_top5_title;
+static lv_obj_t *s_top5_body;
+static lv_obj_t *s_top5_close_btn;
 static lv_timer_t *s_tm;
 
 static void nvs_load(void) {
@@ -153,6 +162,7 @@ static void nvs_load(void) {
         }
         nvs_close(h);
     }
+    hs_load(NVS_NS, &s_hs);
 }
 
 static void nvs_save(void) {
@@ -246,6 +256,7 @@ static void render_hud(void) {
 
     app_set_btn_text(s_reset_btn, app_tr("Neu", "Reset"));
     app_set_btn_text(s_next_lvl_btn, app_tr("Lvl >", "Next >"));
+    app_set_btn_text(s_top5_btn, "Top 5");
 
     int solved_cnt = 0;
     for (int i = 0; i < LEVEL_COUNT; i++) {
@@ -320,9 +331,39 @@ static void load_level(int idx) {
     render_hud();
 }
 
+static void show_top5_overlay(int show) {
+    s_top5_open = show ? 1 : 0;
+    app_set_hidden(s_top5_box, !show);
+    app_set_hidden(s_top5_close_btn, !show);
+    app_set_hidden(s_field_hit, show);
+    for (int i = 0; i < 4; i++) app_set_hidden(s_tool_btn[i], show);
+    app_set_hidden(s_reset_btn, show);
+    app_set_hidden(s_next_lvl_btn, show);
+    app_set_hidden(s_top5_btn, show);
+    if (show) {
+        char body[192];
+        hs_format_lines(&s_hs, body, sizeof(body), " P");
+        lv_label_set_text(s_top5_title, "TOP 5 GOBLINS");
+        lv_label_set_text(s_top5_body, body);
+        app_set_btn_text(s_top5_close_btn, app_tr("SCHLIESSEN", "CLOSE"));
+        app_style_btn(s_top5_close_btn, 0);
+    }
+}
+
+static void on_top5_btn(lv_event_t *e);
+static void on_top5_close_btn(lv_event_t *e);
+
+static void on_gob_hs_done(const char *name4, void *ud) {
+    (void)ud;
+    if (!s_active) return;
+    hs_insert(&s_hs, name4, s_pending_score, (uint16_t)(s_lvl + 1));
+    hs_save(NVS_NS, &s_hs);
+    show_top5_overlay(1);
+}
+
 static void sim_tick(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_done || app_host_is_paused()) {
+    if (!s_active || s_done || s_top5_open || hs_picker_is_open() || app_host_is_paused()) {
         return;
     }
     const GoblinLevel *lv = &k_levels[s_lvl];
@@ -450,6 +491,18 @@ static void sim_tick(lv_timer_t *tm) {
         nvs_save();
         app_audio_play(APP_SFX_LEVEL_UP);
         render_hud();
+        uint32_t score = (uint32_t)s_saved * 50u + (uint32_t)(MAX_GOBLINS - s_dead) * 25u + (uint32_t)(s_lvl + 1) * 50u;
+        if (hs_qualifies(&s_hs, score)) {
+            s_pending_score = score;
+            char sub[48];
+            snprintf(sub, sizeof(sub), app_tr("Score: %lu P", "Score: %lu pts"), (unsigned long)score);
+            app_set_hidden(s_field_hit, 1);
+            for (int i = 0; i < 4; i++) app_set_hidden(s_tool_btn[i], 1);
+            app_set_hidden(s_reset_btn, 1);
+            app_set_hidden(s_next_lvl_btn, 1);
+            app_set_hidden(s_top5_btn, 1);
+            hs_picker_open(app_tr("NEUE TOP 5!", "NEW TOP 5!"), sub, on_gob_hs_done, NULL);
+        }
     } else if (s_dead > (MAX_GOBLINS - lv->goal)) {
         s_done = 2;
         app_audio_play(APP_SFX_GAME_OVER);
@@ -459,7 +512,7 @@ static void sim_tick(lv_timer_t *tm) {
 
 static void on_field_tap(lv_event_t *e) {
     (void)e;
-    if (!s_active || s_done || s_tools_left[s_tool] <= 0) {
+    if (!s_active || s_done || s_top5_open || hs_picker_is_open() || app_host_is_paused() || s_tools_left[s_tool] <= 0) {
         return;
     }
     lv_indev_t *indev = lv_indev_active();
@@ -705,8 +758,8 @@ static void gob_init(const AppHostCtx *ctx) {
     }
 
     s_reset_btn = app_make_btn(ctx->scr, "Neu", on_reset_btn, NULL);
-    lv_obj_set_size(s_reset_btn, 96, 34);
-    lv_obj_align(s_reset_btn, LV_ALIGN_TOP_MID, -58, 348);
+    lv_obj_set_size(s_reset_btn, 78, 34);
+    lv_obj_align(s_reset_btn, LV_ALIGN_TOP_MID, -86, 348);
     lv_obj_set_ext_click_area(s_reset_btn, 6);
     lv_obj_t *rlab = lv_obj_get_child(s_reset_btn, 0);
     if (rlab) {
@@ -715,8 +768,8 @@ static void gob_init(const AppHostCtx *ctx) {
     app_set_hidden(s_reset_btn, 1);
 
     s_next_lvl_btn = app_make_btn(ctx->scr, "Lvl >", on_next_lvl_btn, NULL);
-    lv_obj_set_size(s_next_lvl_btn, 96, 34);
-    lv_obj_align(s_next_lvl_btn, LV_ALIGN_TOP_MID, 58, 348);
+    lv_obj_set_size(s_next_lvl_btn, 78, 34);
+    lv_obj_align(s_next_lvl_btn, LV_ALIGN_TOP_MID, 0, 348);
     lv_obj_set_ext_click_area(s_next_lvl_btn, 6);
     lv_obj_t *nlab = lv_obj_get_child(s_next_lvl_btn, 0);
     if (nlab) {
@@ -724,20 +777,79 @@ static void gob_init(const AppHostCtx *ctx) {
     }
     app_set_hidden(s_next_lvl_btn, 1);
 
+    s_top5_btn = app_make_btn(ctx->scr, "Top 5", on_top5_btn, NULL);
+    lv_obj_set_size(s_top5_btn, 78, 34);
+    lv_obj_align(s_top5_btn, LV_ALIGN_TOP_MID, 86, 348);
+    lv_obj_set_ext_click_area(s_top5_btn, 6);
+    lv_obj_t *tlab = lv_obj_get_child(s_top5_btn, 0);
+    if (tlab) {
+        lv_obj_set_style_text_font(tlab, &lv_font_montserrat_14, 0);
+    }
+    app_set_hidden(s_top5_btn, 1);
+
+    s_top5_box = lv_obj_create(s_layer);
+    lv_obj_set_size(s_top5_box, 290, 168);
+    lv_obj_align(s_top5_box, LV_ALIGN_TOP_MID, 0, 148);
+    lv_obj_set_style_bg_color(s_top5_box, lv_color_make(14, 12, 20), 0);
+    lv_obj_set_style_bg_opa(s_top5_box, LV_OPA_90, 0);
+    lv_obj_set_style_radius(s_top5_box, 16, 0);
+    lv_obj_set_style_border_color(s_top5_box, lv_color_make(224, 186, 102), 0);
+    lv_obj_set_style_border_width(s_top5_box, 2, 0);
+    lv_obj_set_scrollable(s_top5_box, false);
+    lv_obj_set_clickable(s_top5_box, false);
+    app_set_hidden(s_top5_box, 1);
+
+    s_top5_title = lv_label_create(s_top5_box);
+    lv_obj_set_style_text_font(s_top5_title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(s_top5_title, lv_color_make(255, 224, 130), 0);
+    lv_obj_align(s_top5_title, LV_ALIGN_TOP_MID, 0, 6);
+
+    s_top5_body = lv_label_create(s_top5_box);
+    lv_obj_set_width(s_top5_body, 260);
+    lv_label_set_long_mode(s_top5_body, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(s_top5_body, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(s_top5_body, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_top5_body, lv_color_make(238, 228, 208), 0);
+    lv_obj_align(s_top5_body, LV_ALIGN_TOP_MID, 0, 40);
+
+    s_top5_close_btn = app_make_btn(ctx->scr, "SCHLIESSEN", on_top5_close_btn, NULL);
+    lv_obj_set_size(s_top5_close_btn, 196, 44);
+    lv_obj_align(s_top5_close_btn, LV_ALIGN_TOP_MID, 0, 298);
+    lv_obj_set_ext_click_area(s_top5_close_btn, 12);
+    app_set_hidden(s_top5_close_btn, 1);
+
     s_tm = lv_timer_create(sim_tick, 50, NULL);
     lv_timer_pause(s_tm);
 }
 
+static void on_top5_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(1);
+}
+
+static void on_top5_close_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || !s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(0);
+}
+
 static void gob_enter(void) {
     s_active = 1;
+    s_top5_open = 0;
     nvs_load();
     app_set_hidden(s_layer, 0);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
     app_set_hidden(s_field_hit, 0);
     for (int i = 0; i < 4; i++) {
         app_set_hidden(s_tool_btn[i], 0);
     }
     app_set_hidden(s_reset_btn, 0);
     app_set_hidden(s_next_lvl_btn, 0);
+    app_set_hidden(s_top5_btn, 0);
     load_level(s_lvl);
     if (s_tm) {
         lv_timer_resume(s_tm);
@@ -748,6 +860,8 @@ static void gob_enter(void) {
 
 static void gob_leave(void) {
     s_active = 0;
+    s_top5_open = 0;
+    hs_picker_close();
     if (s_tm) {
         lv_timer_pause(s_tm);
     }
@@ -758,6 +872,9 @@ static void gob_leave(void) {
     }
     app_set_hidden(s_reset_btn, 1);
     app_set_hidden(s_next_lvl_btn, 1);
+    app_set_hidden(s_top5_btn, 1);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
 }
 
 static void gob_side_key(int dir) {
