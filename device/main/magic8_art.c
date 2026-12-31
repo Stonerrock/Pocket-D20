@@ -4,14 +4,21 @@
 #include "esp_log.h"
 #include "zlib.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 static const char *TAG = "m8_art";
 
+#ifdef __EMSCRIPTEN__
+#define DECL_IMGZ(name)                                                         \
+    extern const uint8_t name##_start[] asm("_binary_" #name "_imgz_start");    \
+    extern const size_t name##_size asm("_binary_" #name "_imgz_size")
+#else
 #define DECL_IMGZ(name)                                                         \
     extern const uint8_t name##_start[] asm("_binary_" #name "_imgz_start");    \
     extern const uint8_t name##_end[] asm("_binary_" #name "_imgz_end")
+#endif
 
 DECL_IMGZ(m8_sphere);
 DECL_IMGZ(m8_window);
@@ -40,12 +47,21 @@ DECL_IMGZ(m8_die_13);
 DECL_IMGZ(m8_die_14);
 DECL_IMGZ(m8_die_15);
 
+#ifdef __EMSCRIPTEN__
+typedef struct {
+    const uint8_t *start;
+    const size_t *size;
+} ImgzBlob;
+
+#define BLOB(name) { name##_start, &name##_size }
+#else
 typedef struct {
     const uint8_t *start;
     const uint8_t *end;
 } ImgzBlob;
 
 #define BLOB(name) { name##_start, name##_end }
+#endif
 
 static const ImgzBlob k_tri_blobs[M8_TRI_COUNT] = {
     BLOB(m8_tri_blue),
@@ -121,7 +137,11 @@ static int unpack_into(const ImgzBlob *blob, uint8_t *dst, size_t expected_sz) {
         return -1;
     }
     uLongf dest_len = (uLongf)expected_sz;
+#ifdef __EMSCRIPTEN__
+    uLong src_len = (uLong)(*blob->size);
+#else
     uLong src_len = (uLong)(blob->end - blob->start);
+#endif
     int rc = uncompress(dst, &dest_len, blob->start, src_len);
     if (rc != Z_OK || dest_len != (uLongf)expected_sz) {
         ESP_LOGE(TAG, "zlib uncompress failed rc=%d (%lu/%u)", rc, (unsigned long)dest_len,
