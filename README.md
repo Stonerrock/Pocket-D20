@@ -10,11 +10,11 @@ Du kannst die fertige Firmware ohne ESP-IDF direkt per USB-C im Browser installi
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
-Auf derselben Seite kannst du alle 19 Spiele vor dem Flashen auch direkt als **echte 1:1-WebAssembly-Vorschau im Browser** ausprobieren (inkl. Touch/Swipe, virtuellem Neigungs-Pad / Pfeiltasten / Handy-Sensor, Web Audio & `localStorage`-Highscores).
+Auf derselben Seite kannst du alle 20 Spiele vor dem Flashen auch direkt als **echte 1:1-WebAssembly-Vorschau im Browser** ausprobieren (inkl. Touch/Swipe, virtuellem Neigungs-Pad / Pfeiltasten / Handy-Sensor, Web Audio & `localStorage`-Highscores).
 
 Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.5.1**) und der WebAssembly-Simulator liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
 
-Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, einem jederzeit per **Swipe von oben nach unten** erreichbaren **Einstellungs-Overlay inkl. Spiel-Pause** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **3D-IMU-Nullpunkt-Kalibrierung** für beliebige Haltewinkel, **synthetischer Audio-Engine inkl. 20 eigener Hintergrundmelodien & 40 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **19 Spielen**:
+Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, einem jederzeit per **Swipe von oben nach unten** erreichbaren **Einstellungs-Overlay inkl. Spiel-Pause** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **3D-IMU-Nullpunkt-Kalibrierung** für beliebige Haltewinkel, **synthetischer Audio-Engine inkl. 21 eigener Hintergrundmelodien & 41 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **20 Spielen**:
 
 1. **Dungeon D20** – Rundenbasierter D&D-W20-Dungeon-Crawler
 2. **Würfel-Beutel / Dice Bag** – Polyedrischer Tabletop-Würfler (W4 bis W100) mit Animation, Highlights und Verlauf
@@ -35,6 +35,7 @@ Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit
 17. **Silberkugeln / Silver Orbs** – 15-stufiges Kugel-Geschicklichkeitsspiel (Seifenblasen-Deckel) mit glühendem Gefahren-Rand ab L8, Säulen, Countdown & Top-5-Rangliste
 18. **Drachenflug / Dragon Flight** – Hold-to-Rise-Höhlenflug mit scrollenden Felssäulen, Goldmünzen & Top-5-Rangliste
 19. **Bleigießen / Oracle Cast** – Interaktives Silvester-Orakel (Schmelzen, Gießen, Zischen & 18 Metallfiguren mit DE/EN-Deutung)
+20. **Lindwurm / Ouroboros** – Runde RPG-Schlange mit Touch- oder Neigungssteuerung, Goldmünzen, Bonus-Rubinen, Stein-Säulen & Top-5-Rangliste
 
 ---
 
@@ -46,7 +47,7 @@ Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit
 - **Dimmen & echter ESP32-S3 Light Sleep** – nach **1 Minute** Inaktivität dimmt das AMOLED proportional zur eingestellten Helligkeit (~20 %, mind. 8 %) und die Musik wird sanft auf ~28 % abgesenkt; nach **3 Minuten** schaltet die Musik ab und der ESP32-S3 geht in **Light Sleep** (RAM & Spielzustand bleiben komplett erhalten). **Aufwecken rein per Touch** auf das Display (CST9217 Touch-IRQ `GPIO11`), ohne versteckte Tasten drücken zu müssen.
 - **Swipe-Down-Einstellungen & kontextabhängiger Reset** – Sprache (`pocket_cfg/lang`), Musik-Schalter (`pocket_cfg/bgm`), Ton/SFX & Lautstärke (`pocket_cfg/snd`, `pocket_cfg/vol`) sowie **Display-Helligkeit** (`pocket_cfg/bright`, `20–100 %`) öffnen sich jederzeit per **Wischen von oben nach unten** als Overlay (`lv_layer_top()`) und pausieren laufende Spiele sauber. Im Hauptmenü erscheint der **`Reset`**-Button (mit Sicherheitsabfrage *Ja / Nein*) nur bei Apps mit gespeicherten Daten und löscht gezielt nur den Spielstand dieser einen App.
 - **Navigation**: Touch-Steuerung (`LV_EVENT_PRESSED`) sowie Seitentasten (`BOOT` / `PWR`). Rückkehr ins Hauptmenü aus jeder App per **`< Menue` / `< Menu`**-Button oben oder **langes Drücken der `BOOT`-Taste (~800 ms)**.
-- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z`, `0–9`, `.` und Leerzeichen) für alle 14 Highscore-Spiele (Katakomben-Labyrinth, Lockpick-Ring, Pocket Kaiser, Tavernen-Puck, Schwert-Spott, Mini-Goblins, Schild-Duell, Glutschmiede, Alchemie-Kessel, Bogen-Turnier, Feuerflucht, Runen-Echo, Silberkugeln & Drachenflug).
+- **Persistente Top-5-Ranglisten** ([highscores.h](device/main/highscores.h), [highscores.c](device/main/highscores.c)) – gemeinsames NVS-Modul mit touchfreundlichem **4-stelligen Buchstaben-Rad** (`A–Z`, `0–9`, `.` und Leerzeichen) für alle 15 Highscore-Spiele (Katakomben-Labyrinth, Lockpick-Ring, Pocket Kaiser, Tavernen-Puck, Schwert-Spott, Mini-Goblins, Schild-Duell, Glutschmiede, Alchemie-Kessel, Bogen-Turnier, Feuerflucht, Runen-Echo, Silberkugeln, Drachenflug & Lindwurm).
 
 ### 1. Dungeon D20 (`dungeon.h/.c`, `dungeon_app.h/.c`)
 - **Charakterwahl**: 4 Rassen (*Mensch/Human, Ork/Orc, Elf, Untoter/Undead*) × 4 Klassen (*Krieger/Warrior, Jäger/Ranger, Magier/Mage, Schurke/Rogue*) mit Rassen-/Klassenboni, Live-Stat-Vorschau (`HP / AC / +ATK`) und Paper-Doll-Vorschau.
@@ -124,12 +125,15 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Original-Re
 ### 19. Bleigießen / Oracle Cast (`lead_pouring_app.h/.c`)
 - **4-Phasen-Silvester-Orakel**: Metall über der flackernden Kerze schmelzen → **nach unten kippen & gießen** → realistisches **Zisch-Geräusch & Dampf** → eine von **18 metallisch glänzenden Figuren** mit witziger DE/EN-Neujahrsdeutung & direktem *„Nächster Guss“*-Button.
 
+### 20. Lindwurm / Ouroboros (`lindwurm_app.h/.c`)
+- **Runde RPG-Schlange**: Steuere einen leuchtenden smaragdgrünen Lindwurm per **Touch** (weiches Lenken zur Fingerposition) oder **Neigung** (inkl. 3D-Nullpunkt-Kalibrierung) durch die runde Steinarena. Sammle Goldmünzen (`+10 P`) und blinkende Bonus-Rubine (`+35 P`), weiche dem glühenden Rand, dem eigenen Schwanz und ab Länge 10/18/26 auftauchenden Stein-Säulen aus. Mit **Top-5-Rangliste** (`pocket_wyrm`).
+
 ### Swipe-Down-Einstellungen (`settings_app.h/.c`)
 - **Overlay auf `lv_layer_top()`**: Per **Wischen von oben nach unten** im Launcher oder mitten im Spiel erreichbar (pausiert Timer, Countdowns & Physik bis zum Schließen); steuert Sprache (`DE / EN`), Musik (`AN / AUS`), Ton/SFX (`AN / AUS`), Lautstärke (`0–100 %` in 20-%-Stufen) und **Display-Helligkeit (`20–100 %`)**, gespeichert in NVS (`pocket_cfg`).
 
 ### Synthetisches Audio- & Musik-System (`app_audio.h/.c`)
 - Nutzt den eingebauten **ES8311 DAC** und **NS4150B-Verstärker** über `bsp_audio_codec_speaker_init()` (I2S1, 22050 Hz, 16-bit Mono) in einem eigenen, auf **Core 1** gepinnten FreeRTOS-Task (`app_sfx`, Priorität 6) mit **Echtzeit-Software-Mixing** (BGM + 2 parallele SFX-Stimmen).
-- **40 Soundeffekte** und **20 eigene, lizenzfreie Chiptune-/Synth-Loops** — Heavy-Metal/Dungeon-Synth im Hauptmenü sowie ein individueller Loop pro Spiel (abschaltbar per separatem **Musik-Toggle** in den Einstellungen, ~28 % Pegel beim Dimmen, aus im Light Sleep).
+- **41 Soundeffekte** und **21 eigene, lizenzfreie Chiptune-/Synth-Loops** — Heavy-Metal/Dungeon-Synth im Hauptmenü sowie ein individueller Loop pro Spiel (abschaltbar per separatem **Musik-Toggle** in den Einstellungen, ~28 % Pegel beim Dimmen, aus im Light Sleep).
 
 ---
 
@@ -140,8 +144,8 @@ Adaptiert vom Projekt **Magic 8 Ball** (Original: *Razvan Costache*, Original-Re
 | MCU | ESP32-S3R8, 240 MHz, 16 MB Flash, 8 MB Octal PSRAM | Firmware, LVGL 9, PSRAM-Asset-Entpacken |
 | Display | CO5300 QSPI AMOLED, 466×466 rund | Launcher, Sprites, Animationen |
 | Touch | CST9217 (I2C, `0x5A`) | Alle Touch-Buttons (`LV_EVENT_PRESSED`) |
-| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Schild-Duell, Alchemie-Kessel, Bogen-Turnier, Feuerflucht, Instabiler Kristall, Silberkugeln & Bleigießen (3D-Nullpunkt für beliebige Haltewinkel) |
-| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 40 SFX + 20 Chiptune-BGM-Loops (Core 1) |
+| Motion | QMI8658 6-Achsen-IMU (I2C, `0x6B`) | Magic 8-Ball, Catacomb Maze, Schild-Duell, Alchemie-Kessel, Bogen-Turnier, Feuerflucht, Instabiler Kristall, Silberkugeln, Bleigießen & Lindwurm (3D-Nullpunkt für beliebige Haltewinkel) |
+| Audio | ES8311 Codec (I2S1 + I2C) + NS4150B Amp (`GPIO46`) | 41 SFX + 21 Chiptune-BGM-Loops (Core 1) |
 | Tasten | `BOOT` (`GPIO0`), `PWR` (TCA9554 P4) | Schnellsteuerung & langes `BOOT` = Hauptmenü |
 | Power | AXP2101 PMIC (I2C, `0x34`) | Live-Akkustand, Ladeerkennung & USB-Status |
 | RTC / SD | PCF85063, microSD (1-bit SDMMC) | Hardware auf dem Board vorhanden |
