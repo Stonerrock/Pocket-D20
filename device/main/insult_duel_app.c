@@ -4,6 +4,7 @@
 #include "app_lang.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "highscores.h"
 #include "nvs.h"
 
 #include <stdint.h>
@@ -100,6 +101,10 @@ static int s_last_win = 0;
 static int s_cur_streak = 0;
 static uint32_t s_wins = 0;
 static uint32_t s_best_streak = 0;
+static uint32_t s_run_score = 0;
+static int s_hs_submitted = 0;
+static HsTable s_hs;
+static int s_top5_open = 0;
 
 /* UI */
 static lv_obj_t *s_layer;
@@ -114,6 +119,11 @@ static lv_obj_t *s_rec_lab;
 static lv_obj_t *s_opt_btn[3];
 static lv_obj_t *s_opt_lab[3];
 static lv_obj_t *s_next_btn;
+static lv_obj_t *s_top5_btn;
+static lv_obj_t *s_top5_box;
+static lv_obj_t *s_top5_title;
+static lv_obj_t *s_top5_body;
+static lv_obj_t *s_top5_close_btn;
 
 static void nvs_load(void) {
     s_wins = 0;
@@ -129,6 +139,7 @@ static void nvs_load(void) {
         }
         nvs_close(h);
     }
+    hs_load(NVS_NS, &s_hs);
 }
 
 static void nvs_save(void) {
@@ -248,13 +259,44 @@ static void render_duel(void) {
     }
 }
 
+static void show_top5_overlay(int show) {
+    s_top5_open = show ? 1 : 0;
+    app_set_hidden(s_top5_box, !show);
+    app_set_hidden(s_top5_close_btn, !show);
+    app_set_hidden(s_top5_btn, show);
+    if (show) {
+        for (int i = 0; i < 3; i++) app_set_hidden(s_opt_btn[i], 1);
+        app_set_hidden(s_next_btn, 1);
+        char body[192];
+        hs_format_lines(&s_hs, body, sizeof(body), " P");
+        lv_label_set_text(s_top5_title, app_tr("TOP 5 SPOTT", "TOP 5 DUEL"));
+        lv_label_set_text(s_top5_body, body);
+        app_set_btn_text(s_top5_close_btn, app_tr("SCHLIESSEN", "CLOSE"));
+        app_style_btn(s_top5_close_btn, 0);
+    } else {
+        render_duel();
+    }
+}
+
+static void on_top5_btn(lv_event_t *e);
+static void on_top5_close_btn(lv_event_t *e);
+
+static void on_duel_hs_done(const char *name4, void *ud) {
+    (void)ud;
+    if (!s_active) return;
+    hs_insert(&s_hs, name4, s_run_score, (uint16_t)(s_enemy_idx + 1));
+    hs_save(NVS_NS, &s_hs);
+    show_top5_overlay(1);
+}
+
 static void on_opt_btn(lv_event_t *e) {
-    if (!s_active || s_phase != 0) {
+    if (!s_active || s_phase != 0 || s_top5_open || hs_picker_is_open()) {
         return;
     }
     int slot = (int)(intptr_t)lv_event_get_user_data(e);
     if (slot == s_correct_slot) {
         s_you_hits++;
+        s_run_score += 50u;
         app_audio_play(APP_SFX_SWORD_CLANG);
         lv_label_set_text(s_clash_lab, "CLANG!");
         lv_label_set_text(s_fb_lab, app_tr("TREFFER! Stark gekontert!", "HIT! Sharp comeback!"));
@@ -281,6 +323,8 @@ static void on_next_btn(lv_event_t *e) {
         s_enemy_idx++;
     } else {
         s_enemy_idx = 0;
+        s_run_score = 0;
+        s_hs_submitted = 0;
     }
     s_you_hits = 0;
     s_enemy_hits = 0;
@@ -289,7 +333,7 @@ static void on_next_btn(lv_event_t *e) {
 }
 
 static void duel_tick(void) {
-    if (!s_active || s_phase != 1) {
+    if (!s_active || s_phase != 1 || s_top5_open || hs_picker_is_open()) {
         return;
     }
     if (s_feedback_ticks > 0) {
@@ -301,16 +345,41 @@ static void duel_tick(void) {
         s_phase = 2;
         s_wins++;
         s_cur_streak++;
+        s_run_score += 100u;
+        if (s_enemy_idx + 1 >= ENEMY_COUNT) {
+            s_run_score += 150u;
+        }
         if ((uint32_t)s_cur_streak > s_best_streak) {
             s_best_streak = (uint32_t)s_cur_streak;
         }
         nvs_save();
         app_audio_play(APP_SFX_LEVEL_UP);
+        if (s_enemy_idx + 1 >= ENEMY_COUNT && s_run_score > 0u &&
+            !s_hs_submitted && hs_qualifies(&s_hs, s_run_score)) {
+            s_hs_submitted = 1;
+            char sub[48];
+            snprintf(sub, sizeof(sub), app_tr("Score: %lu P", "Score: %lu pts"), (unsigned long)s_run_score);
+            for (int i = 0; i < 3; i++) app_set_hidden(s_opt_btn[i], 1);
+            app_set_hidden(s_next_btn, 1);
+            app_set_hidden(s_top5_btn, 1);
+            hs_picker_open(app_tr("CHAMPION TOP 5!", "CHAMPION TOP 5!"), sub, on_duel_hs_done, NULL);
+            return;
+        }
     } else if (s_enemy_hits >= WIN_HITS) {
         s_last_win = 0;
         s_phase = 2;
         s_cur_streak = 0;
         app_audio_play(APP_SFX_GAME_OVER);
+        if (s_run_score > 0u && !s_hs_submitted && hs_qualifies(&s_hs, s_run_score)) {
+            s_hs_submitted = 1;
+            char sub[48];
+            snprintf(sub, sizeof(sub), app_tr("Score: %lu P", "Score: %lu pts"), (unsigned long)s_run_score);
+            for (int i = 0; i < 3; i++) app_set_hidden(s_opt_btn[i], 1);
+            app_set_hidden(s_next_btn, 1);
+            app_set_hidden(s_top5_btn, 1);
+            hs_picker_open(app_tr("NEUE TOP 5!", "NEW TOP 5!"), sub, on_duel_hs_done, NULL);
+            return;
+        }
     } else {
         roll_round();
     }
@@ -376,7 +445,7 @@ static void duel_init(const AppHostCtx *ctx) {
     s_rec_lab = lv_label_create(s_layer);
     lv_obj_set_style_text_font(s_rec_lab, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(s_rec_lab, lv_color_make(182, 168, 142), 0);
-    lv_obj_align(s_rec_lab, LV_ALIGN_TOP_MID, 0, 398);
+    lv_obj_align(s_rec_lab, LV_ALIGN_TOP_MID, 0, 378);
 
     /* 3 grosse Antwort-Buttons direkt auf ctx->scr */
     for (int i = 0; i < 3; i++) {
@@ -400,16 +469,77 @@ static void duel_init(const AppHostCtx *ctx) {
     lv_obj_set_size(s_next_btn, 210, 44);
     lv_obj_align(s_next_btn, LV_ALIGN_TOP_MID, 0, 240);
     app_set_hidden(s_next_btn, 1);
+
+    s_top5_btn = app_make_btn(ctx->scr, "Top 5", on_top5_btn, NULL);
+    lv_obj_set_size(s_top5_btn, 104, 32);
+    lv_obj_align(s_top5_btn, LV_ALIGN_TOP_MID, 0, 404);
+    lv_obj_set_ext_click_area(s_top5_btn, 8);
+    lv_obj_t *tlab = lv_obj_get_child(s_top5_btn, 0);
+    if (tlab) {
+        lv_obj_set_style_text_font(tlab, &lv_font_montserrat_14, 0);
+    }
+    app_set_hidden(s_top5_btn, 1);
+
+    s_top5_box = lv_obj_create(s_layer);
+    lv_obj_set_size(s_top5_box, 290, 168);
+    lv_obj_align(s_top5_box, LV_ALIGN_TOP_MID, 0, 148);
+    lv_obj_set_style_bg_color(s_top5_box, lv_color_make(14, 12, 20), 0);
+    lv_obj_set_style_bg_opa(s_top5_box, LV_OPA_90, 0);
+    lv_obj_set_style_radius(s_top5_box, 16, 0);
+    lv_obj_set_style_border_color(s_top5_box, lv_color_make(224, 186, 102), 0);
+    lv_obj_set_style_border_width(s_top5_box, 2, 0);
+    lv_obj_set_scrollable(s_top5_box, false);
+    lv_obj_set_clickable(s_top5_box, false);
+    app_set_hidden(s_top5_box, 1);
+
+    s_top5_title = lv_label_create(s_top5_box);
+    lv_obj_set_style_text_font(s_top5_title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(s_top5_title, lv_color_make(255, 224, 130), 0);
+    lv_obj_align(s_top5_title, LV_ALIGN_TOP_MID, 0, 6);
+
+    s_top5_body = lv_label_create(s_top5_box);
+    lv_obj_set_width(s_top5_body, 260);
+    lv_label_set_long_mode(s_top5_body, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(s_top5_body, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(s_top5_body, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_top5_body, lv_color_make(238, 228, 208), 0);
+    lv_obj_align(s_top5_body, LV_ALIGN_TOP_MID, 0, 40);
+
+    s_top5_close_btn = app_make_btn(ctx->scr, "SCHLIESSEN", on_top5_close_btn, NULL);
+    lv_obj_set_size(s_top5_close_btn, 196, 44);
+    lv_obj_align(s_top5_close_btn, LV_ALIGN_TOP_MID, 0, 298);
+    lv_obj_set_ext_click_area(s_top5_close_btn, 12);
+    app_set_hidden(s_top5_close_btn, 1);
+}
+
+static void on_top5_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(1);
+}
+
+static void on_top5_close_btn(lv_event_t *e) {
+    (void)e;
+    if (!s_active || !s_top5_open) return;
+    app_audio_play(APP_SFX_CLICK);
+    show_top5_overlay(0);
 }
 
 static void duel_enter(void) {
     s_active = 1;
+    s_top5_open = 0;
     nvs_load();
     s_enemy_idx = 0;
     s_you_hits = 0;
     s_enemy_hits = 0;
+    s_run_score = 0;
+    s_hs_submitted = 0;
     roll_round();
     app_set_hidden(s_layer, 0);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
+    app_set_hidden(s_top5_btn, 0);
     render_duel();
     ESP_LOGI(TAG, "Schwert-Spott aktiv (Siege=%lu, Serie=%lu)",
              (unsigned long)s_wins, (unsigned long)s_best_streak);
@@ -417,11 +547,16 @@ static void duel_enter(void) {
 
 static void duel_leave(void) {
     s_active = 0;
+    s_top5_open = 0;
+    hs_picker_close();
     app_set_hidden(s_layer, 1);
     for (int i = 0; i < 3; i++) {
         app_set_hidden(s_opt_btn[i], 1);
     }
     app_set_hidden(s_next_btn, 1);
+    app_set_hidden(s_top5_btn, 1);
+    app_set_hidden(s_top5_box, 1);
+    app_set_hidden(s_top5_close_btn, 1);
 }
 
 static void duel_side_key(int dir) {
