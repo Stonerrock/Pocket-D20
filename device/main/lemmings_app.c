@@ -322,7 +322,7 @@ static void load_level(int idx) {
 
 static void sim_tick(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_done) {
+    if (!s_active || s_done || app_host_is_paused()) {
         return;
     }
     const GoblinLevel *lv = &k_levels[s_lvl];

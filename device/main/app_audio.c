@@ -18,10 +18,11 @@ static const char *NVS_KEY = "snd";
 static const char *NVS_KEY_VOL = "vol";
 static const char *NVS_KEY_BGM = "bgm";
 
-#define AUDIO_SR        22050
-#define AUDIO_VOL_DEF   60
-#define AUDIO_CHUNK     256
-#define AUDIO_TWO_PI    6.2831853f
+#define AUDIO_SR            22050
+#define AUDIO_VOL_DEF       60
+#define AUDIO_CHUNK         256
+#define AUDIO_TWO_PI        6.2831853f
+#define AUDIO_IDLE_MUTE_CH  130 /* ~1.5s stille Null-Samples vor I2C-Mute (verhindert Stottern) */
 
 typedef enum {
     WAVE_SINE = 0,
@@ -394,7 +395,7 @@ static const BgmStep k_bgm_tiltpong[] = {
     {N_D3, N_FS5, BGM_PM|BGM_SNARE},{N_G3, N_G5,  BGM_PM|BGM_HAT},
 };
 
-/* 11. Runen-Schmiede: Schwerer Schmiede-Rhythmus in E-Moll (16 Steps) */
+/* 11. Glutschmiede: Schwerer Schmiede-Rhythmus in E-Moll (16 Steps) */
 static const BgmStep k_bgm_forge[] = {
     {N_E3, 0,     BGM_PM|BGM_KICK},   {N_E3, 0,     BGM_PM|BGM_HAT},
     {N_B3, N_E4,  BGM_HOLD|BGM_SNARE},{0,    0,     BGM_PM|BGM_HAT},
@@ -430,7 +431,7 @@ static const BgmStep k_bgm_archery[] = {
     {N_A3, N_A5,  BGM_HOLD},          {0,    0,     0},
 };
 
-/* 14. Katakomben-Flucht: Schneller Action-Synth in F-Moll (16 Steps) */
+/* 14. Feuerflucht: Schneller Action-Synth in F-Moll (16 Steps) */
 static const BgmStep k_bgm_dodger[] = {
     {N_F3, N_F5,  BGM_PM|BGM_KICK},   {N_F3, N_GS5, BGM_PM|BGM_HAT},
     {N_F3, N_C6,  BGM_PM|BGM_SNARE},  {N_F3, N_GS5, BGM_PM|BGM_HAT},
@@ -466,7 +467,7 @@ static const BgmStep k_bgm_orb[] = {
     {N_D3, N_D5,  BGM_PM|BGM_SNARE},  {N_A3, N_E5,  BGM_PM|BGM_HAT},
 };
 
-/* 17. Runen-Kugeln: Ruhige Fantasy-Laute / Kammermusik in G-Dur (16 Steps) */
+/* 17. Silberkugeln: Ruhige Fantasy-Laute / Kammermusik in G-Dur (16 Steps) */
 static const BgmStep k_bgm_runeorbs[] = {
     {N_G3, N_D5,  BGM_HOLD},          {0,    N_B4,  BGM_PM|BGM_HAT},
     {0,    N_G4,  BGM_PM},            {N_D3, N_A4,  BGM_HOLD|BGM_HAT},
@@ -782,22 +783,22 @@ static void load_sfx_into_voice(SfxVoice *v, AppSfx sfx) {
         break;
 
     case APP_SFX_RUNE_1:
-        sfx_add(v, 523.25f, 523.25f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 523.25f, 523.25f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
     case APP_SFX_RUNE_2:
-        sfx_add(v, 587.33f, 587.33f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 587.33f, 587.33f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
     case APP_SFX_RUNE_3:
-        sfx_add(v, 659.25f, 659.25f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 659.25f, 659.25f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
     case APP_SFX_RUNE_4:
-        sfx_add(v, 783.99f, 783.99f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 783.99f, 783.99f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
     case APP_SFX_RUNE_5:
-        sfx_add(v, 880.00f, 880.00f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 880.00f, 880.00f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
     case APP_SFX_RUNE_6:
-        sfx_add(v, 1046.50f, 1046.50f, 160, 0.50f, WAVE_BELL, 3.0f);
+        sfx_add(v, 1046.50f, 1046.50f, 260, 0.46f, WAVE_BELL, 2.1f);
         break;
 
     case APP_SFX_ORB_TICK:
@@ -867,7 +868,7 @@ static float step_sfx_voice(SfxVoice *v) {
     float out = 0.0f;
 
     if (st->amp > 0.0f) {
-        int attack = (AUDIO_SR * 3) / 1000;
+        int attack = (AUDIO_SR * ((st->wave == WAVE_BELL) ? 6 : 3)) / 1000;
         if (attack < 1) {
             attack = 1;
         }
@@ -1063,6 +1064,7 @@ static float step_bgm_sample(void) {
 static void audio_task(void *arg) {
     (void)arg;
     int16_t buf[AUDIO_CHUNK];
+    int idle_chunks = 0;
 
     for (;;) {
         if (!s_spk) {
@@ -1082,18 +1084,37 @@ static void audio_task(void *arg) {
 
         if (!busy) {
             if (!s_muted) {
+                if (idle_chunks < AUDIO_IDLE_MUTE_CH) {
+                    /* Nachlauf mit Stille: verhindert I2C-Mute/Unmute-Stottern zwischen Toenen */
+                    AppSfx sfx = APP_SFX_NONE;
+                    if (xQueueReceive(s_q, &sfx, 0) == pdTRUE) {
+                        if (s_enabled && s_vol > 0 && sfx != APP_SFX_NONE) {
+                            start_sfx(sfx);
+                            idle_chunks = 0;
+                            continue;
+                        }
+                    }
+                    memset(buf, 0, sizeof(buf));
+                    (void)esp_codec_dev_write(s_spk, buf, AUDIO_CHUNK * (int)sizeof(int16_t));
+                    idle_chunks++;
+                    continue;
+                }
                 write_silence_ms(16);
                 (void)esp_codec_dev_set_out_mute(s_spk, true);
                 s_muted = 1;
+                idle_chunks = 0;
             }
             AppSfx sfx = APP_SFX_NONE;
             if (xQueueReceive(s_q, &sfx, portMAX_DELAY) == pdTRUE) {
                 if (s_enabled && s_vol > 0 && sfx != APP_SFX_NONE) {
                     start_sfx(sfx);
+                    idle_chunks = 0;
                 }
             }
             continue;
         }
+
+        idle_chunks = 0;
 
         /* Alle wartenden SFX sofort nicht-blockierend in die 2 Stimmen starten */
         AppSfx sfx = APP_SFX_NONE;
@@ -1105,7 +1126,8 @@ static void audio_task(void *arg) {
 
         snd_on = (s_enabled && s_vol > 0) ? 1 : 0;
         bgm_on = (s_bgm_wanted && s_music_enabled && snd_on) ? 1 : 0;
-        float duck_tgt = bgm_on ? s_bgm_target_duck : 0.0f;
+        int sfx_busy = (s_sfx_v[0].active || s_sfx_v[1].active) ? 1 : 0;
+        float duck_tgt = bgm_on ? (sfx_busy ? (s_bgm_target_duck * 0.42f) : s_bgm_target_duck) : 0.0f;
 
         apply_vol_and_unmute();
 
@@ -1113,7 +1135,9 @@ static void audio_task(void *arg) {
             s_bgm_duck += (duck_tgt - s_bgm_duck) * 0.0025f;
             float bgm_s = (bgm_on || s_bgm_duck > 0.002f) ? step_bgm_sample() : 0.0f;
             float sfx_s = snd_on ? (step_sfx_voice(&s_sfx_v[0]) + step_sfx_voice(&s_sfx_v[1])) : 0.0f;
-            float out = (bgm_s * s_bgm_duck * 0.34f + sfx_s) * 26000.0f;
+            float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s;
+            float soft = mix / (1.0f + 0.35f * fabsf(mix));
+            float out = soft * 28000.0f;
             if (out > 31500.0f) {
                 out = 31500.0f;
             } else if (out < -31500.0f) {

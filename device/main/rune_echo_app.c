@@ -69,6 +69,7 @@ static int s_lit_rune = -1;
 static uint32_t s_lit_until_ms = 0;
 static uint32_t s_step_until_ms = 0;
 static uint32_t s_last_act_ms = 0;
+static uint32_t s_pause_at_ms = 0;
 
 /* UI */
 static lv_obj_t *s_layer;
@@ -451,8 +452,19 @@ static void on_rune_press(lv_event_t *e) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) return;
+    if (!s_active || app_host_is_paused()) {
+        if (s_active && s_pause_at_ms == 0) {
+            s_pause_at_ms = now_ms();
+        }
+        return;
+    }
     uint32_t now = now_ms();
+    if (s_pause_at_ms != 0) {
+        uint32_t pd = now - s_pause_at_ms;
+        s_pause_at_ms = 0;
+        s_lit_until_ms += pd;
+        s_step_until_ms += pd;
+    }
 
     if (s_lit_rune >= 0 && (int32_t)(now - s_lit_until_ms) >= 0) {
         clear_all_lit();
@@ -740,6 +752,7 @@ static void rune_echo_enter(void) {
     s_active = 1;
     nvs_load();
     s_last_act_ms = now_ms();
+    s_pause_at_ms = 0;
     app_set_hidden(s_layer, 0);
     show_menu();
     if (!s_tm) s_tm = lv_timer_create(on_timer, 25, NULL);

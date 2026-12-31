@@ -11,3 +11,15 @@ bool imu_qmi8658_init(void);
 bool imu_qmi8658_read_accel(float *x, float *y, float *z);
 
 bool imu_qmi8658_ready(void);
+
+/* 3D-Nullpunkt-Kalibrierung (Rodrigues-Rotation u0 -> (0, 0, +1))
+ * fuer beliebige Haltewinkel (0, 45, 90 oder 180 Grad). */
+typedef struct {
+    float r[9];
+    bool valid;
+} ImuTiltZero;
+
+void imu_tilt_zero_reset(ImuTiltZero *z);
+bool imu_tilt_zero_capture(ImuTiltZero *z);
+void imu_tilt_apply(const ImuTiltZero *z, float ax, float ay, float az, float *gx, float *gy);
+bool imu_tilt_read(const ImuTiltZero *z, float *gx, float *gy);

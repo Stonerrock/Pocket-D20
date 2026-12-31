@@ -38,7 +38,7 @@ static int s_hs_submitted = 0;
 
 static float s_ax = 0.0f, s_ay = 0.0f;
 static float s_vx = 0.0f, s_vy = 0.0f;
-static float s_zero_x = 0.0f, s_zero_y = 0.0f;
+static ImuTiltZero s_zero;
 static float s_wind_x = 0.0f, s_wind_y = 0.0f;
 static float s_sway_t = 0.0f;
 static float s_aim_time = 0.0f;
@@ -90,10 +90,8 @@ static void nvs_save(void) {
 }
 
 static void calibrate_zero(void) {
-    float ax = 0.0f, ay = 0.0f, az = 1.0f;
-    if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        s_zero_x = -ay;
-        s_zero_y = -ax;
+    if (s_imu_ok) {
+        (void)imu_tilt_zero_capture(&s_zero);
     }
 }
 
@@ -233,7 +231,7 @@ static void shoot_arrow(void) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || s_state != ARCH_ST_AIM || app_host_is_screen_off()) {
+    if (!s_active || s_state != ARCH_ST_AIM || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -247,10 +245,10 @@ static void on_timer(lv_timer_t *tm) {
 
     float tx = 0.0f, ty = 0.0f;
     if (s_imu_ok) {
-        float ax = 0.0f, ay = 0.0f, az = 1.0f;
-        if (imu_qmi8658_read_accel(&ax, &ay, &az)) {
-            tx = (-ay - s_zero_x) * 420.0f;
-            ty = (-ax - s_zero_y) * 420.0f;
+        float gx = 0.0f, gy = 0.0f;
+        if (imu_tilt_read(&s_zero, &gx, &gy)) {
+            tx = gx * 420.0f;
+            ty = gy * 420.0f;
         }
     }
     float fatigue = 1.0f + clampf((s_aim_time - 2.0f) * 0.16f, 0.0f, 0.85f);

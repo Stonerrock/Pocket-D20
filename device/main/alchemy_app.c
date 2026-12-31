@@ -41,8 +41,7 @@ static int s_hs_submitted = 0;
 static float s_fill[ALCH_VIALS];     /* 0..100 */
 static float s_target[ALCH_VIALS];   /* 25..78 */
 static float s_tol = 9.0f;           /* +- tolerance */
-static float s_zero_y = 0.0f;
-static float s_zero_x = 0.0f;
+static ImuTiltZero s_zero;
 static uint32_t s_last_tick_ms = 0;
 static uint32_t s_bubble_ms = 0;
 static uint32_t s_round_ms = 0;
@@ -114,10 +113,8 @@ static void nvs_save(void) {
 }
 
 static void calibrate_zero(void) {
-    float ax = 0.0f, ay = 0.0f, az = 1.0f;
-    if (s_imu_ok && imu_qmi8658_read_accel(&ax, &ay, &az)) {
-        s_zero_x = ax;
-        s_zero_y = ay;
+    if (s_imu_ok) {
+        (void)imu_tilt_zero_capture(&s_zero);
     }
 }
 
@@ -319,7 +316,7 @@ static void finish_potion(int exploded) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
@@ -334,10 +331,10 @@ static void on_timer(lv_timer_t *tm) {
     s_round_ms += dt_ms;
     int tilted = 0;
     if (s_imu_ok) {
-        float ax = 0.0f, ay = 0.0f, az = 1.0f;
-        if (imu_qmi8658_read_accel(&ax, &ay, &az)) {
-            float tx = fabsf(ax - s_zero_x);
-            float ty = fabsf(ay - s_zero_y);
+        float gx = 0.0f, gy = 0.0f;
+        if (imu_tilt_read(&s_zero, &gx, &gy)) {
+            float tx = fabsf(gx);
+            float ty = fabsf(gy);
             float tilt = (tx > ty) ? tx : ty;
             if (tilt > 0.11f) {
                 tilted = 1;

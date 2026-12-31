@@ -261,7 +261,8 @@ static void trigger_crash(void) {
 
 static void on_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
+        s_holding = 0;
         s_last_tick_ms = now_ms();
         return;
     }

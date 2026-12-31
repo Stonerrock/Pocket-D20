@@ -485,7 +485,7 @@ static void try_pick(void) {
 
 static void on_lock_timer(lv_timer_t *tm) {
     (void)tm;
-    if (!s_active || app_host_is_screen_off()) {
+    if (!s_active || app_host_is_paused()) {
         s_last_tick_ms = now_ms();
         return;
     }
