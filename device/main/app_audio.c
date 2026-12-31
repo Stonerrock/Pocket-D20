@@ -1,11 +1,15 @@
 #include "app_audio.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#else
 #include "bsp/esp-bsp.h"
 #include "esp_codec_dev.h"
-#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#endif
+#include "esp_log.h"
 #include "nvs.h"
 
 #include <math.h>
@@ -32,13 +36,17 @@ typedef enum {
     WAVE_BELL
 } WaveKind;
 
+#ifndef __EMSCRIPTEN__
 static esp_codec_dev_handle_t s_spk = NULL;
 static QueueHandle_t s_q = NULL;
+#endif
 static volatile int s_enabled = 1;
 static volatile int s_music_enabled = 1;
 static volatile int s_vol = AUDIO_VOL_DEF;
 static volatile int s_vol_dirty = 1;
+#ifndef __EMSCRIPTEN__
 static int s_muted = 1;
+#endif
 static uint32_t s_noise_seed = 0x13579BDFu;
 static volatile int s_bgm_wanted = 0;
 static volatile int s_bgm_reset = 0;
@@ -537,12 +545,15 @@ static float s_bgm_g2_ph = 0.0f;
 static float s_bgm_lead_ph = 0.0f;
 
 static void audio_wake(void) {
+#ifndef __EMSCRIPTEN__
     if (s_q) {
         AppSfx nop = APP_SFX_NONE;
         (void)xQueueSend(s_q, &nop, 0);
     }
+#endif
 }
 
+#ifndef __EMSCRIPTEN__
 static int vol_to_hw(int pct) {
     if (pct <= 0) {
         return 0;
@@ -566,6 +577,7 @@ static void apply_vol_and_unmute(void) {
         s_muted = 0;
     }
 }
+#endif
 
 static void save_audio_nvs(void) {
     nvs_handle_t h = 0;
@@ -584,6 +596,7 @@ static float next_noise(void) {
     return (float)v / 32768.0f;
 }
 
+#ifndef __EMSCRIPTEN__
 static void write_silence_ms(int ms) {
     if (!s_spk || ms <= 0) {
         return;
@@ -597,6 +610,7 @@ static void write_silence_ms(int ms) {
         left -= n;
     }
 }
+#endif
 
 static void sfx_add(SfxVoice *v, float f0, float f1, int ms, float amp, WaveKind wave, float decay) {
     if (!v || v->count >= 8 || ms <= 0) {
@@ -1061,6 +1075,60 @@ static float step_bgm_sample(void) {
     return g + lead + dr;
 }
 
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE void pocket_web_audio_fill(float *out, int frames) {
+    int snd_on = (s_enabled && s_vol > 0) ? 1 : 0;
+    if (!snd_on) {
+        s_sfx_v[0].active = 0;
+        s_sfx_v[1].active = 0;
+        for (int i = 0; i < frames; i++) {
+            out[i] = 0.0f;
+        }
+        return;
+    }
+    int bgm_on = (s_bgm_wanted && s_music_enabled) ? 1 : 0;
+    int sfx_busy = (s_sfx_v[0].active || s_sfx_v[1].active) ? 1 : 0;
+    float duck_tgt = bgm_on ? (sfx_busy ? (s_bgm_target_duck * 0.42f) : s_bgm_target_duck) : 0.0f;
+    float vol_scale = (float)s_vol / 100.0f;
+
+    for (int i = 0; i < frames; i++) {
+        s_bgm_duck += (duck_tgt - s_bgm_duck) * 0.0025f;
+        float bgm_s = (bgm_on || s_bgm_duck > 0.002f) ? step_bgm_sample() : 0.0f;
+        float sfx_s = step_sfx_voice(&s_sfx_v[0]) + step_sfx_voice(&s_sfx_v[1]);
+        float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s;
+        float soft = mix / (1.0f + 0.35f * fabsf(mix));
+        out[i] = soft * vol_scale * 0.85f;
+    }
+}
+
+void app_audio_init(void) {
+    nvs_handle_t h = 0;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
+        uint8_t v = 1;
+        if (nvs_get_u8(h, NVS_KEY, &v) == ESP_OK) {
+            s_enabled = v ? 1 : 0;
+        }
+        uint8_t vol = AUDIO_VOL_DEF;
+        if (nvs_get_u8(h, NVS_KEY_VOL, &vol) == ESP_OK && vol <= 100) {
+            s_vol = (int)vol;
+        }
+        uint8_t bgm = 1;
+        if (nvs_get_u8(h, NVS_KEY_BGM, &bgm) == ESP_OK) {
+            s_music_enabled = bgm ? 1 : 0;
+        }
+        nvs_close(h);
+    }
+    ESP_LOGI(TAG, "Web Audio bereit (@ %d Hz, Vol %d%%, Ton=%s, Musik=%s)",
+             AUDIO_SR, s_vol, s_enabled ? "AN" : "AUS", s_music_enabled ? "AN" : "AUS");
+}
+
+void app_audio_play(AppSfx sfx) {
+    if (!s_enabled || s_vol <= 0 || sfx == APP_SFX_NONE) {
+        return;
+    }
+    start_sfx(sfx);
+}
+#else
 static void audio_task(void *arg) {
     (void)arg;
     int16_t buf[AUDIO_CHUNK];
@@ -1203,6 +1271,7 @@ void app_audio_play(AppSfx sfx) {
     }
     (void)xQueueSend(s_q, &sfx, 0);
 }
+#endif
 
 int app_audio_is_enabled(void) {
     return (s_enabled && s_vol > 0) ? 1 : 0;

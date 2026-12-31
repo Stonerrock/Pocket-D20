@@ -10,6 +10,8 @@ You can install the ready-to-run firmware over USB-C directly from your browser 
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
+On the same page you can also try all 19 games before flashing via the **true 1:1 WebAssembly browser preview** (including touch/swipe, virtual tilt pad / arrow keys / phone tilt sensor, Web Audio & `localStorage` high scores).
+
 The static page files and the merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.3.0**) live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`).
 
 The firmware boots into an extensible **swipe carousel (`POCKET D20`)** with **large app cards**, a **swipe-down Settings overlay with game pause** (DE/EN, music, sound, volume & display brightness), **3D IMU zero calibration** for any holding angle, **synthesized audio with 20 original background music loops & 40 SFX** (via the built-in ES8311 speaker), an **AXP2101 battery indicator**, **real ESP32-S3 light sleep (3 min, touch-only wake)**, **contextual per-game save reset**, and **19 games**:

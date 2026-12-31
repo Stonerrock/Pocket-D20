@@ -224,6 +224,178 @@
       font-size: 0.88em;
       color: var(--text);
     }
+
+    /* Live Browser Simulator (WebAssembly) */
+    .sim-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .sim-section h2 {
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .sim-section > p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 600px;
+      margin: 0 auto 18px;
+    }
+
+    .sim-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .sim-bezel {
+      position: relative;
+      width: min(466px, 88vw);
+      height: min(466px, 88vw);
+      border-radius: 50%;
+      padding: 10px;
+      background: linear-gradient(145deg, #2e2938 0%, #14111a 55%, #241e2e 100%);
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 232, 168, 0.22),
+        0 0 0 2px rgba(243, 201, 105, 0.28);
+      flex-shrink: 0;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0b0910;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .sim-overlay {
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(22, 16, 32, 0.92) 0%, rgba(10, 8, 16, 0.96) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 28px;
+      transition: opacity 0.2s;
+    }
+
+    .sim-overlay.hidden {
+      display: none;
+    }
+
+    .sim-launch-btn {
+      appearance: none;
+      border: 2px solid #ffe49c;
+      background: linear-gradient(180deg, #b68a38 0%, #7d571e 100%);
+      color: #fff8e6;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(243, 201, 105, 0.35);
+    }
+
+    .sim-launch-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .sim-status {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      min-width: 190px;
+    }
+
+    .tilt-pad {
+      position: relative;
+      width: 138px;
+      height: 138px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(243, 201, 105, 0.08) 0%, rgba(14, 11, 20, 0.95) 75%);
+      border: 2px solid var(--card-border);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .tilt-pad::before,
+    .tilt-pad::after {
+      content: "";
+      position: absolute;
+      background: rgba(243, 201, 105, 0.16);
+      pointer-events: none;
+    }
+    .tilt-pad::before { left: 50%; top: 10px; bottom: 10px; width: 1px; transform: translateX(-50%); }
+    .tilt-pad::after { top: 50%; left: 10px; right: 10px; height: 1px; transform: translateY(-50%); }
+
+    .tilt-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe9a8, #b98b32);
+      border: 2px solid #fff3c9;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .sim-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .sim-ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--gold-dim);
+      background: #1b1526;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sim-ctrl-btn:hover { background: #292038; }
+    .sim-ctrl-btn:active { background: #5a421b; border-color: var(--gold); }
+    .sim-ctrl-btn.wide { grid-column: 1 / -1; }
+    .sim-ctrl-btn.active { background: #4d3917; border-color: #ffe08a; color: #fff6da; }
+
+    .sim-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      max-width: 210px;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -258,6 +430,42 @@
              data-en="Firmware v1.3.0 · 19 Games + Swipe-Down Settings · Bootloader + Partition Table (6 MB/9 MB) + App (merged image)"></div>
       </div>
     </header>
+
+    <section class="sim-section" id="live-sim">
+      <h2 data-de="Live im Browser ausprobieren" data-en="Try Live in Your Browser"></h2>
+      <p data-de="Echte 1:1-WebAssembly-Vorschau exakt desselben Firmware-Codes inkl. Swipe-Karussell, Swipe-Down-Einstellungen, Sound &amp; Highscores (gespeichert im Browser)."
+         data-en="True 1:1 WebAssembly preview compiled from the exact same firmware code — including swipe carousel, swipe-down Settings, synth audio &amp; local high scores."></p>
+
+      <div class="sim-layout">
+        <div class="sim-bezel">
+          <canvas id="simCanvas" width="466" height="466"></canvas>
+          <div id="simOverlay" class="sim-overlay">
+            <button id="simLaunchBtn" class="sim-launch-btn" type="button"
+                    data-de="Live-Vorschau starten" data-en="Launch Live Preview"></button>
+            <div id="simStatus" class="sim-status"
+                 data-de="Lädt WebAssembly &amp; aktiviert Audio erst beim Klick"
+                 data-en="Loads WebAssembly &amp; unlocks audio on click"></div>
+          </div>
+        </div>
+
+        <div class="sim-controls">
+          <div class="tilt-pad" id="tiltPad" title="Tilt Pad">
+            <div class="tilt-dot" id="tiltDot"></div>
+          </div>
+          <div class="sim-btn-grid">
+            <button id="btnShake" class="sim-ctrl-btn wide" type="button"
+                    data-de="Schütteln" data-en="Shake"></button>
+            <button id="btnPwr" class="sim-ctrl-btn" type="button">PWR</button>
+            <button id="btnBoot" class="sim-ctrl-btn" type="button">BOOT</button>
+            <button id="btnSensor" class="sim-ctrl-btn wide" type="button"
+                    data-de="Handy-Sensor: AUS" data-en="Phone Tilt: OFF"></button>
+          </div>
+          <div class="sim-hint"
+               data-de="<strong>Steuerung:</strong> Wischen auf dem Display (links/rechts = Spiele, oben runter = Einstellungen), Pfeiltasten/WASD oder Pad = Neigen, <code>BOOT</code> halten = Menü."
+               data-en="<strong>Controls:</strong> Swipe the display (left/right = games, top down = Settings), Arrow keys/WASD or pad = Tilt, hold <code>BOOT</code> = Menu."></div>
+        </div>
+      </div>
+    </section>
 
     <section class="grid">
       <article class="card">
@@ -401,8 +609,283 @@
     document.getElementById("langToggle").addEventListener("click", () => {
       lang = lang === "de" ? "en" : "de";
       applyLang();
+      updateSensorLabel();
     });
     applyLang();
+
+    /* =====================================================================
+     * Live Browser Simulator (WebAssembly + Web Audio + Tilt/Touch)
+     * =================================================================== */
+    let simMod = null;
+    let simRunning = false;
+    let simAudioCtx = null;
+    let simAudioNode = null;
+    let simAudioPtr = 0;
+    let simSensorOn = false;
+    let simTiltX = 0;
+    let simTiltY = 0;
+    const SIM_SR = 22050;
+    const SIM_MAX_G = 0.68;
+
+    function updateSensorLabel() {
+      const b = document.getElementById("btnSensor");
+      if (!b) return;
+      b.classList.toggle("active", simSensorOn);
+      b.textContent = lang === "de"
+        ? (simSensorOn ? "Handy-Sensor: AN" : "Handy-Sensor: AUS")
+        : (simSensorOn ? "Phone Tilt: ON" : "Phone Tilt: OFF");
+    }
+
+    function sendImu(gx, gy) {
+      /* Board-Mapping: vx = -ay (rechts +), vy = -ax (unten +) */
+      const cx = Math.max(-SIM_MAX_G, Math.min(SIM_MAX_G, gx));
+      const cy = Math.max(-SIM_MAX_G, Math.min(SIM_MAX_G, gy));
+      const ax = -cy;
+      const ay = -cx;
+      const az = Math.sqrt(Math.max(0.05, 1.0 - ax * ax - ay * ay));
+      const dot = document.getElementById("tiltDot");
+      if (dot) {
+        const px = (cx / SIM_MAX_G) * 46;
+        const py = (cy / SIM_MAX_G) * 46;
+        dot.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+      }
+      if (simMod && simMod._pocket_web_set_imu) {
+        simMod._pocket_web_set_imu(ax, ay, az);
+      }
+    }
+
+    function startSimAudio() {
+      if (simAudioCtx) {
+        if (simAudioCtx.state === "suspended") simAudioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !simMod || !simMod._pocket_web_audio_fill) return;
+      try {
+        simAudioCtx = new AC();
+      } catch (e) {
+        return;
+      }
+      const outSr = simAudioCtx.sampleRate || 44100;
+      const ratio = SIM_SR / outSr;
+      const blockOut = 1024;
+      const maxIn = Math.ceil(blockOut * ratio) + 8;
+      simAudioPtr = simMod._malloc(maxIn * 4);
+      let phase = 0;
+      let prevSample = 0;
+      simAudioNode = simAudioCtx.createScriptProcessor(blockOut, 0, 1);
+      simAudioNode.onaudioprocess = (ev) => {
+        const out = ev.outputBuffer.getChannelData(0);
+        if (!simMod || !simAudioPtr) {
+          out.fill(0);
+          return;
+        }
+        const need = Math.min(maxIn, Math.ceil(out.length * ratio) + 2);
+        simMod._pocket_web_audio_fill(simAudioPtr, need);
+        const src = simMod.HEAPF32.subarray(simAudioPtr >> 2, (simAudioPtr >> 2) + need);
+        if (Math.abs(ratio - 1.0) < 0.01) {
+          for (let i = 0; i < out.length; i++) out[i] = src[i] || 0;
+        } else {
+          let pos = phase;
+          for (let i = 0; i < out.length; i++) {
+            const idx = Math.floor(pos);
+            const frac = pos - idx;
+            const s0 = idx < need ? src[idx] : prevSample;
+            const s1 = idx + 1 < need ? src[idx + 1] : s0;
+            out[i] = s0 + (s1 - s0) * frac;
+            pos += ratio;
+          }
+          prevSample = src[need - 1] || 0;
+          phase = pos - Math.floor(pos);
+        }
+      };
+      simAudioNode.connect(simAudioCtx.destination);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    document.getElementById("simLaunchBtn").addEventListener("click", async () => {
+      if (simRunning) return;
+      const btn = document.getElementById("simLaunchBtn");
+      const status = document.getElementById("simStatus");
+      btn.disabled = true;
+      status.textContent = lang === "de" ? "Lade Simulator..." : "Loading simulator...";
+      try {
+        await loadScript("./sim/pocket-d20.js");
+        simMod = await PocketD20Sim({
+          locateFile: (p) => "./sim/" + p,
+        });
+        simRunning = true;
+        document.getElementById("simOverlay").classList.add("hidden");
+        startSimAudio();
+        sendImu(0, 0);
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        status.textContent = lang === "de"
+          ? "Vorschau wird noch gebaut — bitte nach dem Release erneut laden."
+          : "Preview binary not built yet — reload after release.";
+      }
+    });
+
+    /* Canvas Pointer -> Touch (inkl. Swipe links/rechts & oben runter) */
+    const simCanvas = document.getElementById("simCanvas");
+    let canvasDown = false;
+    function canvasPt(ev) {
+      const r = simCanvas.getBoundingClientRect();
+      return [
+        Math.round(((ev.clientX - r.left) / r.width) * 466),
+        Math.round(((ev.clientY - r.top) / r.height) * 466),
+      ];
+    }
+    simCanvas.addEventListener("pointerdown", (ev) => {
+      if (!simMod) return;
+      startSimAudio();
+      canvasDown = true;
+      simCanvas.setPointerCapture(ev.pointerId);
+      const [x, y] = canvasPt(ev);
+      simMod._pocket_web_pointer(x, y, 1);
+    });
+    simCanvas.addEventListener("pointermove", (ev) => {
+      if (!simMod || !canvasDown) return;
+      const [x, y] = canvasPt(ev);
+      simMod._pocket_web_pointer(x, y, 1);
+    });
+    function endCanvasPtr(ev) {
+      if (!simMod || !canvasDown) return;
+      canvasDown = false;
+      const [x, y] = canvasPt(ev);
+      simMod._pocket_web_pointer(x, y, 0);
+    }
+    simCanvas.addEventListener("pointerup", endCanvasPtr);
+    simCanvas.addEventListener("pointercancel", endCanvasPtr);
+
+    /* Virtuelles Neigungs-Pad */
+    const tiltPad = document.getElementById("tiltPad");
+    let padDown = false;
+    function updatePad(ev) {
+      const r = tiltPad.getBoundingClientRect();
+      const nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      const ny = ((ev.clientY - r.top) / r.height) * 2 - 1;
+      const m = Math.hypot(nx, ny);
+      const k = m > 1 ? 1 / m : 1;
+      sendImu(nx * k * SIM_MAX_G, ny * k * SIM_MAX_G);
+    }
+    tiltPad.addEventListener("pointerdown", (ev) => {
+      padDown = true;
+      tiltPad.setPointerCapture(ev.pointerId);
+      updatePad(ev);
+    });
+    tiltPad.addEventListener("pointermove", (ev) => {
+      if (padDown) updatePad(ev);
+    });
+    function resetPad() {
+      if (!padDown) return;
+      padDown = false;
+      sendImu(0, 0);
+    }
+    tiltPad.addEventListener("pointerup", resetPad);
+    tiltPad.addEventListener("pointercancel", resetPad);
+
+    /* Tastatur (Pfeiltasten / WASD = Neigen, Leertaste = Schütteln) */
+    const keysDown = new Set();
+    function applyKeysTilt() {
+      if (padDown || simSensorOn) return;
+      let gx = 0, gy = 0;
+      if (keysDown.has("ArrowLeft") || keysDown.has("KeyA")) gx -= 0.55;
+      if (keysDown.has("ArrowRight") || keysDown.has("KeyD")) gx += 0.55;
+      if (keysDown.has("ArrowUp") || keysDown.has("KeyW")) gy -= 0.55;
+      if (keysDown.has("ArrowDown") || keysDown.has("KeyS")) gy += 0.55;
+      if (gx !== simTiltX || gy !== simTiltY) {
+        simTiltX = gx;
+        simTiltY = gy;
+        sendImu(gx, gy);
+      }
+    }
+    window.addEventListener("keydown", (ev) => {
+      if (!simRunning) return;
+      if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyA","KeyD","KeyW","KeyS"].includes(ev.code)) {
+        ev.preventDefault();
+        keysDown.add(ev.code);
+        applyKeysTilt();
+      } else if (ev.code === "Space") {
+        ev.preventDefault();
+        simMod && simMod._pocket_web_shake();
+      }
+    });
+    window.addEventListener("keyup", (ev) => {
+      if (!keysDown.has(ev.code)) return;
+      keysDown.delete(ev.code);
+      applyKeysTilt();
+    });
+
+    /* Hardware-Tasten & Shake */
+    document.getElementById("btnShake").addEventListener("click", () => {
+      if (!simMod) return;
+      startSimAudio();
+      simMod._pocket_web_shake();
+    });
+    document.getElementById("btnPwr").addEventListener("click", () => {
+      if (!simMod) return;
+      startSimAudio();
+      simMod._pocket_web_side_key(1);
+    });
+    const btnBoot = document.getElementById("btnBoot");
+    let bootHoldTimer = null;
+    let bootFiredHold = false;
+    btnBoot.addEventListener("pointerdown", () => {
+      if (!simMod) return;
+      startSimAudio();
+      bootFiredHold = false;
+      simMod._pocket_web_set_boot_held(1);
+      bootHoldTimer = setTimeout(() => { bootFiredHold = true; }, 750);
+    });
+    function releaseBoot() {
+      if (bootHoldTimer) { clearTimeout(bootHoldTimer); bootHoldTimer = null; }
+      if (!simMod) return;
+      simMod._pocket_web_set_boot_held(0);
+      if (!bootFiredHold) simMod._pocket_web_side_key(-1);
+    }
+    btnBoot.addEventListener("pointerup", releaseBoot);
+    btnBoot.addEventListener("pointercancel", releaseBoot);
+
+    /* Optionaler Handy-Bewegungssensor */
+    function onDeviceOrientation(ev) {
+      if (!simSensorOn || !simMod || padDown) return;
+      const gx = Math.max(-SIM_MAX_G, Math.min(SIM_MAX_G, ((ev.gamma || 0) / 45) * SIM_MAX_G));
+      const gy = Math.max(-SIM_MAX_G, Math.min(SIM_MAX_G, ((ev.beta || 0) / 45) * SIM_MAX_G));
+      sendImu(gx, gy);
+    }
+    document.getElementById("btnSensor").addEventListener("click", async () => {
+      if (simSensorOn) {
+        simSensorOn = false;
+        window.removeEventListener("deviceorientation", onDeviceOrientation);
+        sendImu(0, 0);
+        updateSensorLabel();
+        return;
+      }
+      try {
+        if (typeof DeviceOrientationEvent !== "undefined" &&
+            typeof DeviceOrientationEvent.requestPermission === "function") {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") return;
+        }
+        simSensorOn = true;
+        window.addEventListener("deviceorientation", onDeviceOrientation);
+        updateSensorLabel();
+      } catch (e) {
+        console.warn("Sensor permission denied", e);
+      }
+    });
+    updateSensorLabel();
   </script>
 </body>
 </html>
