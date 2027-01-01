@@ -12,7 +12,7 @@ Du kannst die fertige Firmware ohne ESP-IDF direkt per USB-C im Browser installi
 
 Auf derselben Seite kannst du alle 20 Spiele vor dem Flashen auch direkt als **echte 1:1-WebAssembly-Vorschau im Browser** ausprobieren (inkl. Touch/Swipe, virtuellem Neigungs-Pad / Pfeiltasten / Handy-Sensor, Web Audio & **globalen Online-Highscores** über Cloudflare Workers + D1 mit lokalem `localStorage`-Fallback).
 
-Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.6.0**) und der WebAssembly-Simulator liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
+Die statischen Seiten-Dateien sowie die gemergte ESP32-S3-Firmware (`pocket-d20-merged.bin`, **v1.7.0**) und der WebAssembly-Simulator liegen im Ordner [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
 
 Die Firmware startet in ein erweiterbares **Swipe-Karussell (`POCKET D20`)** mit **großen App-Kacheln**, einem jederzeit per **Swipe von oben nach unten** erreichbaren **Einstellungs-Overlay inkl. Spiel-Pause** (DE/EN, Musik, Ton, Lautstärke & Display-Helligkeit), **3D-IMU-Nullpunkt-Kalibrierung** für beliebige Haltewinkel, **synthetischer Audio-Engine inkl. 21 eigener Hintergrundmelodien & 41 SFX** (über den eingebauten ES8311-Lautsprecher), **AXP2101-Akku-Anzeige**, **echtem ESP32-S3 Light Sleep (3 Min., reines Touch-Wakeup)**, **kontextabhängigem Einzelspiel-Reset** und **20 Spielen**:
 
