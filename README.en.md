@@ -10,7 +10,7 @@ You can install the ready-to-run firmware over USB-C directly from your browser 
 
 **[https://stonerrock.github.io/Pocket-D20/](https://stonerrock.github.io/Pocket-D20/)**
 
-On the same page you can also try all 20 games before flashing via the **true 1:1 WebAssembly browser preview** (including touch/swipe, virtual tilt pad / arrow keys / phone tilt sensor, Web Audio & `localStorage` high scores).
+On the same page you can also try all 20 games before flashing via the **true 1:1 WebAssembly browser preview** (including touch/swipe, virtual tilt pad / arrow keys / phone tilt sensor, Web Audio & **global online high scores** powered by Cloudflare Workers + D1 with local `localStorage` fallback).
 
 The static page files, merged ESP32-S3 firmware (`pocket-d20-merged.bin`, **v1.6.0**), and WebAssembly simulator live in [`docs/`](docs/) (`docs/index.html`, `docs/manifest.json`, `docs/firmware/pocket-d20-merged.bin`, `docs/sim/`).
 

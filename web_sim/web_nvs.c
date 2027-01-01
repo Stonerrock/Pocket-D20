@@ -1,4 +1,5 @@
 #include "nvs.h"
+#include "highscores.h"
 
 #include <emscripten.h>
 #include <stdint.h>
@@ -204,4 +205,44 @@ esp_err_t nvs_entry_find(const char *part, const char *ns, nvs_type_t type, nvs_
 
 void nvs_release_iterator(nvs_iterator_t it) {
     (void)it;
+}
+
+/* ============================================================================
+ * CLOUD-HIGHSCORE-BRIDGE (WASM <-> Cloudflare Workers D1)
+ * ========================================================================== */
+
+static HsTable s_cloud_hs;
+
+EM_JS(void, js_on_hs_submit, (const char *ns_c, const char *name_c, uint32_t score, uint32_t meta), {
+    try {
+        if (typeof window.pocketOnHighscoreSubmit === "function") {
+            window.pocketOnHighscoreSubmit(UTF8ToString(ns_c), UTF8ToString(name_c), score >>> 0, meta >>> 0);
+        }
+    } catch (e) {}
+});
+
+void pocket_web_on_hs_submit(const char *nvs_ns, const char *name4, uint32_t score, uint16_t meta) {
+    if (!nvs_ns || !name4 || score == 0u) return;
+    js_on_hs_submit(nvs_ns, name4, score, (uint32_t)meta);
+}
+
+EMSCRIPTEN_KEEPALIVE void pocket_web_hs_begin(void) {
+    memset(&s_cloud_hs, 0, sizeof(s_cloud_hs));
+}
+
+EMSCRIPTEN_KEEPALIVE void pocket_web_hs_add(const char *name4, uint32_t score, uint16_t meta) {
+    if (s_cloud_hs.count >= HS_MAX_ENTRIES || score == 0u) return;
+    HsEntry *e = &s_cloud_hs.entries[s_cloud_hs.count++];
+    memset(e, 0, sizeof(*e));
+    for (int i = 0; i < 4; i++) {
+        e->name[i] = (name4 && name4[i] != '\0') ? name4[i] : ' ';
+    }
+    e->name[4] = '\0';
+    e->score = score;
+    e->meta = meta;
+}
+
+EMSCRIPTEN_KEEPALIVE void pocket_web_hs_commit(const char *ns) {
+    if (!ns || ns[0] == '\0') return;
+    hs_save(ns, &s_cloud_hs);
 }

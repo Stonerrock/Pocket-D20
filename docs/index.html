@@ -396,6 +396,116 @@
       max-width: 210px;
       line-height: 1.4;
     }
+
+    /* Global Online Highscore Leaderboard */
+    .lb-section {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      margin-bottom: 24px;
+    }
+
+    .lb-section h2 {
+      font-size: 1.25rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .lb-section > p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 16px;
+    }
+
+    .lb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .lb-select {
+      background: #1b1526;
+      color: var(--text);
+      border: 1px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      min-width: 240px;
+      cursor: pointer;
+    }
+
+    .lb-status {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      min-height: 1.2em;
+    }
+
+    .lb-table {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+
+    .lb-table th {
+      text-align: left;
+      color: var(--gold);
+      border-bottom: 1px solid var(--card-border);
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .lb-table th.num,
+    .lb-table td.num {
+      text-align: right;
+    }
+
+    .lb-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(56, 46, 71, 0.45);
+    }
+
+    .lb-rank {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .lb-rank.r1 { background: #f3c969; color: #161108; }
+    .lb-rank.r2 { background: #cfd6df; color: #141820; }
+    .lb-rank.r3 { background: #cd8c52; color: #1b1008; }
+
+    .lb-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 1rem;
+    }
+
+    .lb-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 18px 10px;
+      font-style: italic;
+    }
   </style>
 </head>
 <body>
@@ -465,6 +575,28 @@
                data-en="<strong>Controls:</strong> Swipe the display (left/right = games, top down = Settings), Arrow keys/WASD or pad = Tilt, hold <code>BOOT</code> = Menu."></div>
         </div>
       </div>
+    </section>
+
+    <section class="lb-section" id="leaderboard">
+      <h2 data-de="Globale Online-Highscores" data-en="Global Online High Scores"></h2>
+      <p data-de="Live geteilt zwischen allen Besuchern der Browser-Vorschau (Cloudflare Workers + D1). Neue Top-5-Einträge aus dem Simulator werden automatisch hochgeladen."
+         data-en="Shared live across all browser preview visitors (Cloudflare Workers + D1). New Top-5 entries from the simulator upload automatically."></p>
+      <div class="lb-toolbar">
+        <select id="lbGameSelect" class="lb-select" aria-label="Game"></select>
+        <button id="lbRefreshBtn" class="sim-ctrl-btn" type="button"
+                data-de="Aktualisieren" data-en="Refresh"></button>
+      </div>
+      <div id="lbStatus" class="lb-status"></div>
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th style="width: 56px;">#</th>
+            <th data-de="Name" data-en="Name"></th>
+            <th class="num" data-de="Punkte" data-en="Score"></th>
+          </tr>
+        </thead>
+        <tbody id="lbBody"></tbody>
+      </table>
     </section>
 
     <section class="grid">
@@ -615,8 +747,178 @@
       lang = lang === "de" ? "en" : "de";
       applyLang();
       updateSensorLabel();
+      populateLbSelect();
+      renderLbTable();
     });
     applyLang();
+
+    /* =====================================================================
+     * Global Online Highscores (Cloudflare Workers + D1)
+     * =================================================================== */
+    const SCORES_API = "https://pocket-d20-scores.stonerrock.workers.dev";
+    const LB_GAMES = [
+      { id: "pocket_maze",   de: "Katakomben-Labyrinth", en: "Catacomb Maze",    suffix: " P" },
+      { id: "pocket_lock",   de: "Schlossknacker",       en: "Lockpick Ring",    suffix: " P" },
+      { id: "pocket_kaiser", de: "Pocket Kaiser",        en: "Pocket Kaiser",    suffix: " P" },
+      { id: "pocket_puck",   de: "Tavernen-Puck",        en: "Tavern Puck",      suffix: " P" },
+      { id: "pocket_duel",   de: "Schwert-Spott",        en: "Sword Quip",       suffix: " P" },
+      { id: "pocket_goblin", de: "Mini-Goblins",         en: "Mini Goblins",     suffix: " P" },
+      { id: "pocket_tpong",  de: "Schild-Duell",         en: "Shield Duel",      suffix: " P" },
+      { id: "pocket_forge",  de: "Glutschmiede",         en: "Ember Forge",      suffix: " P" },
+      { id: "pocket_alch",   de: "Alchemie-Kessel",      en: "Alchemy Cauldron", suffix: " P" },
+      { id: "pocket_arch",   de: "Bogen-Turnier",        en: "Archery Duel",     suffix: " P" },
+      { id: "pocket_dodge",  de: "Feuerflucht",          en: "Ember Dodge",      suffix: " P" },
+      { id: "pocket_echo",   de: "Runen-Echo",           en: "Rune Echo",        suffix: ""   },
+      { id: "pocket_orbs",   de: "Silberkugeln",         en: "Silver Orbs",      suffix: " P" },
+      { id: "pocket_dragon", de: "Drachenflug",          en: "Dragon Flight",    suffix: " P" },
+      { id: "pocket_wyrm",   de: "Lindwurm",             en: "Ouroboros",        suffix: " P" },
+    ];
+    let cloudScores = {};
+    let cloudOnline = false;
+
+    function populateLbSelect() {
+      const sel = document.getElementById("lbGameSelect");
+      if (!sel) return;
+      const prev = sel.value || LB_GAMES[0].id;
+      sel.innerHTML = "";
+      for (const g of LB_GAMES) {
+        const opt = document.createElement("option");
+        opt.value = g.id;
+        opt.textContent = lang === "de" ? g.de : g.en;
+        sel.appendChild(opt);
+      }
+      sel.value = prev;
+    }
+
+    function renderLbTable() {
+      const sel = document.getElementById("lbGameSelect");
+      const tbody = document.getElementById("lbBody");
+      const status = document.getElementById("lbStatus");
+      if (!sel || !tbody) return;
+      const gameId = sel.value || LB_GAMES[0].id;
+      const meta = LB_GAMES.find((g) => g.id === gameId) || LB_GAMES[0];
+      const rows = Array.isArray(cloudScores[gameId]) ? cloudScores[gameId] : [];
+      tbody.innerHTML = "";
+      if (rows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 3;
+        td.className = "lb-empty";
+        td.textContent = lang === "de"
+          ? "Noch keine Online-Einträge — starte die Vorschau und hol dir Platz 1!"
+          : "No online entries yet — launch the preview and claim #1!";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        rows.slice(0, 5).forEach((entry, idx) => {
+          const tr = document.createElement("tr");
+          const tdRank = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = "lb-rank" + (idx < 3 ? " r" + (idx + 1) : "");
+          badge.textContent = String(idx + 1);
+          tdRank.appendChild(badge);
+
+          const tdName = document.createElement("td");
+          tdName.className = "lb-name";
+          tdName.textContent = String(entry.name || "AAAA").slice(0, 4);
+
+          const tdScore = document.createElement("td");
+          tdScore.className = "num";
+          tdScore.textContent = Number(entry.score || 0).toLocaleString(lang === "de" ? "de-DE" : "en-US") + meta.suffix;
+
+          tr.appendChild(tdRank);
+          tr.appendChild(tdName);
+          tr.appendChild(tdScore);
+          tbody.appendChild(tr);
+        });
+      }
+      if (status) {
+        status.textContent = cloudOnline
+          ? (lang === "de" ? "Online-Rangliste verbunden" : "Online leaderboard connected")
+          : (lang === "de" ? "Offline-Modus (lokaler Browser-Speicher)" : "Offline mode (local browser storage)");
+      }
+    }
+
+    function allocCString(str) {
+      const len = simMod.lengthBytesUTF8(str) + 1;
+      const ptr = simMod._malloc(len);
+      simMod.stringToUTF8(str, ptr, len);
+      return ptr;
+    }
+
+    function pushGameToWasm(gameId, entries) {
+      if (!simMod || !simMod._pocket_web_hs_begin || !simMod._pocket_web_hs_add || !simMod._pocket_web_hs_commit) {
+        return;
+      }
+      if (!Array.isArray(entries) || entries.length === 0) return;
+      simMod._pocket_web_hs_begin();
+      for (const e of entries.slice(0, 5)) {
+        const namePtr = allocCString(String(e.name || "AAAA").slice(0, 4));
+        simMod._pocket_web_hs_add(namePtr, Number(e.score || 0) >>> 0, Number(e.meta || 0) >>> 0);
+        simMod._free(namePtr);
+      }
+      const nsPtr = allocCString(gameId);
+      simMod._pocket_web_hs_commit(nsPtr);
+      simMod._free(nsPtr);
+    }
+
+    function syncAllCloudToWasm() {
+      for (const g of LB_GAMES) {
+        if (Array.isArray(cloudScores[g.id]) && cloudScores[g.id].length > 0) {
+          pushGameToWasm(g.id, cloudScores[g.id]);
+        }
+      }
+    }
+
+    async function loadCloudScores() {
+      const status = document.getElementById("lbStatus");
+      if (status) status.textContent = lang === "de" ? "Lade Online-Highscores..." : "Loading online high scores...";
+      try {
+        const res = await fetch(`${SCORES_API}/scores`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        cloudScores = (data && data.scores) ? data.scores : {};
+        cloudOnline = true;
+        renderLbTable();
+        syncAllCloudToWasm();
+      } catch (err) {
+        console.warn("Cloud leaderboard unavailable:", err);
+        cloudOnline = false;
+        renderLbTable();
+      }
+    }
+
+    window.pocketOnHighscoreSubmit = async (game, name4, score, meta) => {
+      try {
+        const res = await fetch(`${SCORES_API}/scores`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            game,
+            name: String(name4 || "AAAA").slice(0, 4).toUpperCase(),
+            score: Number(score) | 0,
+            meta: Number(meta) | 0,
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.entries)) {
+          cloudScores[game] = data.entries;
+          cloudOnline = true;
+          pushGameToWasm(game, data.entries);
+          const sel = document.getElementById("lbGameSelect");
+          if (sel) sel.value = game;
+          renderLbTable();
+        }
+      } catch (err) {
+        console.warn("Online highscore upload failed (kept locally):", err);
+      }
+    };
+
+    populateLbSelect();
+    document.getElementById("lbGameSelect").addEventListener("change", renderLbTable);
+    document.getElementById("lbRefreshBtn").addEventListener("click", loadCloudScores);
+    loadCloudScores();
 
     /* =====================================================================
      * Live Browser Simulator (WebAssembly + Web Audio + Tilt/Touch)
@@ -732,6 +1034,8 @@
         document.getElementById("simOverlay").classList.add("hidden");
         startSimAudio();
         sendImu(0, 0);
+        syncAllCloudToWasm();
+        loadCloudScores();
       } catch (err) {
         console.error(err);
         btn.disabled = false;

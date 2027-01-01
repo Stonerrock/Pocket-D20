@@ -24,5 +24,9 @@ sdkconfig.old
 sdkconfig.defaults.old
 dependencies.lock
 
+# Cloudflare Worker local state & deps
+worker/node_modules/
+worker/.cloudflare/
+
 # macOS
 .DS_Store

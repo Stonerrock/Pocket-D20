@@ -20,6 +20,14 @@ typedef struct {
 static const char k_alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789. ";
 #define ALPHA_LEN ((int)(sizeof(k_alphabet) - 1))
 
+#ifdef __EMSCRIPTEN__
+extern void pocket_web_on_hs_submit(const char *nvs_ns, const char *name4, uint32_t score, uint16_t meta);
+static char s_web_last_name[5] = "AAAA";
+static uint32_t s_web_last_score = 0;
+static uint16_t s_web_last_meta = 0;
+static int s_web_last_pending = 0;
+#endif
+
 /* Picker-Zustand */
 static int s_open = 0;
 static int s_idx[4] = {0, 0, 0, 0}; /* "AAAA" -> gemerkt fuer naechste Eingabe */
@@ -83,6 +91,12 @@ void hs_save(const char *nvs_ns, const HsTable *t) {
     (void)nvs_set_blob(h, HS_KEY, &blob, sizeof(blob));
     (void)nvs_commit(h);
     nvs_close(h);
+#ifdef __EMSCRIPTEN__
+    if (s_web_last_pending) {
+        s_web_last_pending = 0;
+        pocket_web_on_hs_submit(nvs_ns, s_web_last_name, s_web_last_score, s_web_last_meta);
+    }
+#endif
 }
 
 int hs_qualifies(const HsTable *t, uint32_t score) {
@@ -122,6 +136,12 @@ void hs_insert(HsTable *t, const char *name4, uint32_t score, uint16_t meta) {
     t->entries[pos].score = score;
     t->entries[pos].meta = meta;
     t->count = (uint8_t)new_count;
+#ifdef __EMSCRIPTEN__
+    memcpy(s_web_last_name, t->entries[pos].name, 5);
+    s_web_last_score = score;
+    s_web_last_meta = meta;
+    s_web_last_pending = 1;
+#endif
 }
 
 void hs_format_lines(const HsTable *t, char *buf, size_t len, const char *suffix) {
