@@ -140,7 +140,7 @@ emcc -O2 -sUSE_ZLIB=1 \
     -sALLOW_MEMORY_GROWTH=1 \
     -sINITIAL_MEMORY=33554432 \
     -sSTACK_SIZE=2097152 \
-    -sEXPORTED_FUNCTIONS='["_main","_malloc","_free","_pocket_web_pointer","_pocket_web_side_key","_pocket_web_set_boot_held","_pocket_web_set_imu","_pocket_web_shake","_pocket_web_audio_fill"]' \
-    -sEXPORTED_RUNTIME_METHODS='["HEAPU8","HEAPF32","UTF8ToString","setValue"]'
+    -sEXPORTED_FUNCTIONS='["_main","_malloc","_free","_pocket_web_pointer","_pocket_web_side_key","_pocket_web_set_boot_held","_pocket_web_set_imu","_pocket_web_shake","_pocket_web_audio_fill","_pocket_web_hs_begin","_pocket_web_hs_add","_pocket_web_hs_commit"]' \
+    -sEXPORTED_RUNTIME_METHODS='["HEAPU8","HEAPF32","UTF8ToString","setValue","stringToUTF8","lengthBytesUTF8"]'
 
 ls -lh "$OUT_DIR/pocket-d20.js" "$OUT_DIR/pocket-d20.wasm"
