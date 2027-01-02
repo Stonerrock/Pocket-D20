@@ -202,7 +202,8 @@ jobs:
           NEW_VER="${{ steps.ver.outputs.new_ver }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add VERSION docs/firmware/bootloader.bin docs/firmware/partition-table.bin docs/firmware/pocket-d20-app.bin docs/firmware/pocket-d20-merged.bin docs/sim/pocket-d20.js docs/sim/pocket-d20.wasm docs/manifest.json docs/index.html README.md README.en.md
+          git add -f docs/firmware/bootloader.bin docs/firmware/partition-table.bin docs/firmware/pocket-d20-app.bin docs/firmware/pocket-d20-merged.bin
+          git add VERSION docs/sim/pocket-d20.js docs/sim/pocket-d20.wasm docs/manifest.json docs/index.html README.md README.en.md
           git commit -m "release: v${NEW_VER} [skip ci]"
           git tag -a "v${NEW_VER}" -m "Pocket D20 v${NEW_VER}"
           git push origin HEAD:main

@@ -9,6 +9,7 @@ __pycache__/
 backups/**/*.bin
 backups/**/*.elf
 *.bin
+!docs/firmware/*.bin
 !firmware/.gitkeep
 
 # ESP-IDF / PlatformIO build trees
