@@ -81,6 +81,35 @@ typedef struct {
 static SfxVoice s_sfx_v[2];
 static int s_sfx_rr = 0;
 
+/* Kontinuierlicher Echtzeit-Synthesizer (Theremin) + Referenz-Cue */
+static volatile int s_synth_exclusive = 0;
+static volatile int s_synth_active = 0;
+static volatile float s_synth_freq_tgt = 440.0f;
+static volatile float s_synth_amp_tgt = 0.0f;
+static volatile float s_synth_timbre_tgt = 0.35f;
+static volatile float s_synth_vib_tgt = 0.15f;
+static volatile int s_synth_wave = APP_SYNTH_WAVE_CLASSIC;
+
+static float s_synth_freq_cur = 440.0f;
+static float s_synth_amp_cur = 0.0f;
+static float s_synth_timbre_cur = 0.35f;
+static float s_synth_vib_cur = 0.15f;
+static float s_synth_ph = 0.0f;
+static float s_synth_ph2 = 0.0f;
+static float s_synth_lfo_ph = 0.0f;
+
+static volatile int s_cue_req = 0;
+static volatile float s_cue_req_freq = 440.0f;
+static volatile float s_cue_req_amp = 0.25f;
+static volatile int s_cue_req_samples = 0;
+static int s_cue_active = 0;
+static int s_cue_idx = 0;
+static int s_cue_total = 1;
+static float s_cue_freq = 440.0f;
+static float s_cue_amp = 0.25f;
+static float s_cue_ph = 0.0f;
+static float s_cue_ph2 = 0.0f;
+
 /* ============================================================================
  * MENUE-HINTERGRUNDMUSIK: 64-Step Heavy-Metal / Dungeon-Synth (E-Moll/Phrygisch)
  * 8 Takte x 8 Achtel (~160 BPM -> 188 ms/Step), 100% eigene Komposition
@@ -523,6 +552,14 @@ static const BgmStep k_bgm_wyrm[] = {
     {N_A3, N_CS5, BGM_PM|BGM_SNARE},  {N_D3, N_D5,  BGM_HOLD|BGM_HAT},
 };
 
+/* 21. Aether-Theremin: Spharischer Ambient-Loop (wird im Instrument-Modus per exclusive pausiert) */
+static const BgmStep k_bgm_theremin[] = {
+    {N_A3, N_E5,  BGM_HOLD},          {0,    0,     0},
+    {0,    N_A5,  BGM_HOLD},          {0,    0,     0},
+    {N_F3, N_C5,  BGM_HOLD},          {0,    0,     0},
+    {N_G3, N_B4,  BGM_HOLD},          {0,    0,     0},
+};
+
 typedef struct {
     const BgmStep *steps;
     int len;
@@ -551,6 +588,7 @@ static const BgmTrackDef k_bgm_tracks[APP_BGM_COUNT] = {
     {k_bgm_dragon,   (int)(sizeof(k_bgm_dragon) / sizeof(k_bgm_dragon[0])),     165},
     {k_bgm_lead,     (int)(sizeof(k_bgm_lead) / sizeof(k_bgm_lead[0])),         240},
     {k_bgm_wyrm,     (int)(sizeof(k_bgm_wyrm) / sizeof(k_bgm_wyrm[0])),         175},
+    {k_bgm_theremin, (int)(sizeof(k_bgm_theremin) / sizeof(k_bgm_theremin[0])), 260},
 };
 
 static float s_bgm_g1_ph = 0.0f;
@@ -853,6 +891,12 @@ static void load_sfx_into_voice(SfxVoice *v, AppSfx sfx) {
         sfx_add(v, 783.99f, 1046.50f, 85, 0.42f, WAVE_BELL, 3.4f);
         break;
 
+    case APP_SFX_THEREMIN_LOCK:
+        sfx_add(v, 659.25f, 659.25f, 55, 0.34f, WAVE_BELL, 3.2f);
+        sfx_add(v, 880.00f, 880.00f, 65, 0.38f, WAVE_BELL, 2.8f);
+        sfx_add(v, 1318.51f, 1318.51f, 140, 0.42f, WAVE_BELL, 2.2f);
+        break;
+
     default:
         break;
     }
@@ -1093,18 +1137,146 @@ static float step_bgm_sample(void) {
     return g + lead + dr;
 }
 
+static float step_synth_sample(void) {
+    float tgt_amp = s_synth_active ? s_synth_amp_tgt : 0.0f;
+    float tgt_freq = s_synth_freq_tgt;
+    if (tgt_freq < 80.0f) {
+        tgt_freq = 80.0f;
+    } else if (tgt_freq > 2400.0f) {
+        tgt_freq = 2400.0f;
+    }
+    if (s_synth_active && s_synth_amp_cur < 0.002f) {
+        /* Beim frischen Anschlag aus Stille direkt auf Zielfrequenz einrasten */
+        s_synth_freq_cur = tgt_freq;
+    } else {
+        s_synth_freq_cur += (tgt_freq - s_synth_freq_cur) * 0.0055f;
+    }
+
+    float amp_coeff = (tgt_amp > s_synth_amp_cur) ? 0.0050f : 0.0032f;
+    s_synth_amp_cur += (tgt_amp - s_synth_amp_cur) * amp_coeff;
+    if (!s_synth_active && s_synth_amp_cur < 0.0005f) {
+        s_synth_amp_cur = 0.0f;
+        return 0.0f;
+    }
+
+    float tgt_timbre = s_synth_timbre_tgt;
+    if (tgt_timbre < 0.0f) tgt_timbre = 0.0f;
+    else if (tgt_timbre > 1.0f) tgt_timbre = 1.0f;
+    s_synth_timbre_cur += (tgt_timbre - s_synth_timbre_cur) * 0.0030f;
+
+    float tgt_vib = s_synth_vib_tgt;
+    if (tgt_vib < 0.0f) tgt_vib = 0.0f;
+    else if (tgt_vib > 1.0f) tgt_vib = 1.0f;
+    s_synth_vib_cur += (tgt_vib - s_synth_vib_cur) * 0.0030f;
+
+    /* 5.6 Hz Theremin-Vibrato-LFO */
+    s_synth_lfo_ph += AUDIO_TWO_PI * 5.6f / (float)AUDIO_SR;
+    if (s_synth_lfo_ph >= AUDIO_TWO_PI) {
+        s_synth_lfo_ph -= AUDIO_TWO_PI;
+    }
+    float vib = sinf(s_synth_lfo_ph) * (0.026f * s_synth_vib_cur);
+    float f = s_synth_freq_cur * (1.0f + vib);
+
+    s_synth_ph += AUDIO_TWO_PI * f / (float)AUDIO_SR;
+    if (s_synth_ph >= AUDIO_TWO_PI) {
+        s_synth_ph -= AUDIO_TWO_PI;
+    }
+
+    float tm = s_synth_timbre_cur;
+    float s = 0.0f;
+    switch (s_synth_wave) {
+    case APP_SYNTH_WAVE_CRYSTAL: {
+        float mod = (0.30f + 0.85f * tm) * sinf(2.0f * s_synth_ph);
+        s = 0.68f * sinf(s_synth_ph + mod)
+          + 0.22f * sinf(2.0f * s_synth_ph)
+          + 0.12f * tm * sinf(3.0f * s_synth_ph);
+        break;
+    }
+    case APP_SYNTH_WAVE_ORGAN:
+        s = 0.54f * sinf(s_synth_ph)
+          + (0.24f + 0.18f * tm) * sinf(2.0f * s_synth_ph)
+          + (0.12f + 0.16f * tm) * sinf(3.0f * s_synth_ph)
+          + (0.06f + 0.14f * tm) * sinf(4.0f * s_synth_ph);
+        break;
+    case APP_SYNTH_WAVE_SYNTH: {
+        s_synth_ph2 += AUDIO_TWO_PI * (f * 1.0045f) / (float)AUDIO_SR;
+        if (s_synth_ph2 >= AUDIO_TWO_PI) {
+            s_synth_ph2 -= AUDIO_TWO_PI;
+        }
+        float p1 = s_synth_ph / AUDIO_TWO_PI;
+        float p2 = s_synth_ph2 / AUDIO_TWO_PI;
+        float tri1 = 4.0f * fabsf(p1 - 0.5f) - 1.0f;
+        float saw2 = 2.0f * p2 - 1.0f;
+        float raw = (1.0f - 0.55f * tm) * tri1 + (0.45f + 0.55f * tm) * saw2 * 0.72f;
+        s = raw / (1.0f + 0.45f * fabsf(raw));
+        break;
+    }
+    case APP_SYNTH_WAVE_CLASSIC:
+    default: {
+        /* Warmes Roehren-Theremin: reiner Sinus + sanfte 2./3. Harmonische */
+        float raw = sinf(s_synth_ph)
+                  + (0.10f + 0.24f * tm) * sinf(2.0f * s_synth_ph)
+                  + (0.03f + 0.13f * tm) * sinf(3.0f * s_synth_ph);
+        s = raw / (1.0f + 0.22f * fabsf(raw));
+        break;
+    }
+    }
+    return s * s_synth_amp_cur * 0.62f;
+}
+
+static float step_cue_sample(void) {
+    if (s_cue_req) {
+        s_cue_req = 0;
+        s_cue_freq = s_cue_req_freq;
+        s_cue_amp = s_cue_req_amp;
+        s_cue_total = (s_cue_req_samples > 1) ? s_cue_req_samples : 1;
+        s_cue_idx = 0;
+        s_cue_ph = 0.0f;
+        s_cue_ph2 = 0.0f;
+        s_cue_active = 1;
+    }
+    if (!s_cue_active) {
+        return 0.0f;
+    }
+    int attack = (AUDIO_SR * 8) / 1000;
+    if (attack < 1) attack = 1;
+    float t = (float)s_cue_idx / (float)s_cue_total;
+    float env = expf(-2.6f * t);
+    if (s_cue_idx < attack) {
+        env *= (float)s_cue_idx / (float)attack;
+    }
+    int rem = s_cue_total - s_cue_idx;
+    if (rem < attack) {
+        env *= (float)rem / (float)attack;
+    }
+    s_cue_ph += AUDIO_TWO_PI * s_cue_freq / (float)AUDIO_SR;
+    if (s_cue_ph >= AUDIO_TWO_PI) s_cue_ph -= AUDIO_TWO_PI;
+    s_cue_ph2 += AUDIO_TWO_PI * (s_cue_freq * 2.0f) / (float)AUDIO_SR;
+    if (s_cue_ph2 >= AUDIO_TWO_PI) s_cue_ph2 -= AUDIO_TWO_PI;
+
+    float s = (0.78f * sinf(s_cue_ph) + 0.22f * sinf(s_cue_ph2) * expf(-3.2f * t)) * env * s_cue_amp;
+    s_cue_idx++;
+    if (s_cue_idx >= s_cue_total) {
+        s_cue_active = 0;
+    }
+    return s;
+}
+
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE void pocket_web_audio_fill(float *out, int frames) {
     int snd_on = (s_enabled && s_vol > 0) ? 1 : 0;
     if (!snd_on) {
         s_sfx_v[0].active = 0;
         s_sfx_v[1].active = 0;
+        s_synth_amp_cur = 0.0f;
+        s_cue_active = 0;
+        s_cue_req = 0;
         for (int i = 0; i < frames; i++) {
             out[i] = 0.0f;
         }
         return;
     }
-    int bgm_on = (s_bgm_wanted && s_music_enabled) ? 1 : 0;
+    int bgm_on = (s_bgm_wanted && s_music_enabled && !s_synth_exclusive) ? 1 : 0;
     int sfx_busy = (s_sfx_v[0].active || s_sfx_v[1].active) ? 1 : 0;
     float duck_tgt = bgm_on ? (sfx_busy ? (s_bgm_target_duck * 0.42f) : s_bgm_target_duck) : 0.0f;
     float vol_scale = (float)s_vol / 100.0f;
@@ -1113,7 +1285,8 @@ EMSCRIPTEN_KEEPALIVE void pocket_web_audio_fill(float *out, int frames) {
         s_bgm_duck += (duck_tgt - s_bgm_duck) * 0.0025f;
         float bgm_s = (bgm_on || s_bgm_duck > 0.002f) ? step_bgm_sample() : 0.0f;
         float sfx_s = step_sfx_voice(&s_sfx_v[0]) + step_sfx_voice(&s_sfx_v[1]);
-        float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s;
+        float syn_s = step_synth_sample() + step_cue_sample();
+        float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s + syn_s;
         float soft = mix / (1.0f + 0.35f * fabsf(mix));
         out[i] = soft * vol_scale * 0.85f;
     }
@@ -1162,11 +1335,16 @@ static void audio_task(void *arg) {
         if (!snd_on) {
             s_sfx_v[0].active = 0;
             s_sfx_v[1].active = 0;
+            s_synth_amp_cur = 0.0f;
+            s_cue_active = 0;
+            s_cue_req = 0;
         }
 
-        int bgm_on = (s_bgm_wanted && s_music_enabled && snd_on) ? 1 : 0;
+        int bgm_on = (s_bgm_wanted && s_music_enabled && !s_synth_exclusive && snd_on) ? 1 : 0;
+        int syn_busy = (snd_on && (s_synth_active || s_synth_amp_cur > 0.0005f ||
+                                   s_cue_active || s_cue_req)) ? 1 : 0;
         int busy = (bgm_on || s_bgm_duck > 0.002f ||
-                    s_sfx_v[0].active || s_sfx_v[1].active) ? 1 : 0;
+                    s_sfx_v[0].active || s_sfx_v[1].active || syn_busy) ? 1 : 0;
 
         if (!busy) {
             if (!s_muted) {
@@ -1211,7 +1389,7 @@ static void audio_task(void *arg) {
         }
 
         snd_on = (s_enabled && s_vol > 0) ? 1 : 0;
-        bgm_on = (s_bgm_wanted && s_music_enabled && snd_on) ? 1 : 0;
+        bgm_on = (s_bgm_wanted && s_music_enabled && !s_synth_exclusive && snd_on) ? 1 : 0;
         int sfx_busy = (s_sfx_v[0].active || s_sfx_v[1].active) ? 1 : 0;
         float duck_tgt = bgm_on ? (sfx_busy ? (s_bgm_target_duck * 0.42f) : s_bgm_target_duck) : 0.0f;
 
@@ -1221,7 +1399,8 @@ static void audio_task(void *arg) {
             s_bgm_duck += (duck_tgt - s_bgm_duck) * 0.0025f;
             float bgm_s = (bgm_on || s_bgm_duck > 0.002f) ? step_bgm_sample() : 0.0f;
             float sfx_s = snd_on ? (step_sfx_voice(&s_sfx_v[0]) + step_sfx_voice(&s_sfx_v[1])) : 0.0f;
-            float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s;
+            float syn_s = snd_on ? (step_synth_sample() + step_cue_sample()) : 0.0f;
+            float mix = bgm_s * s_bgm_duck * 0.34f + sfx_s + syn_s;
             float soft = mix / (1.0f + 0.35f * fabsf(mix));
             float out = soft * 28000.0f;
             if (out > 31500.0f) {
@@ -1420,4 +1599,75 @@ void app_audio_set_music_duck(int pct) {
         pct = 100;
     }
     s_bgm_target_duck = (float)pct / 100.0f;
+}
+
+void app_audio_synth_set_exclusive(int on) {
+    int want = on ? 1 : 0;
+    s_synth_exclusive = want;
+    if (!want && s_bgm_wanted && s_music_enabled && s_enabled && s_vol > 0) {
+        s_bgm_duck = 0.0f;
+        audio_wake();
+    }
+}
+
+void app_audio_synth_set(int active, float freq_hz, float amp, float timbre,
+                         float vib_depth, AppSynthWave wave) {
+    if (freq_hz < 80.0f) {
+        freq_hz = 80.0f;
+    } else if (freq_hz > 2400.0f) {
+        freq_hz = 2400.0f;
+    }
+    if (amp < 0.0f) {
+        amp = 0.0f;
+    } else if (amp > 1.0f) {
+        amp = 1.0f;
+    }
+    if (timbre < 0.0f) {
+        timbre = 0.0f;
+    } else if (timbre > 1.0f) {
+        timbre = 1.0f;
+    }
+    if (vib_depth < 0.0f) {
+        vib_depth = 0.0f;
+    } else if (vib_depth > 1.0f) {
+        vib_depth = 1.0f;
+    }
+    int wi = (int)wave;
+    if (wi < 0 || wi >= APP_SYNTH_WAVE_COUNT) {
+        wi = APP_SYNTH_WAVE_CLASSIC;
+    }
+
+    int prev = s_synth_active;
+    s_synth_freq_tgt = freq_hz;
+    s_synth_amp_tgt = amp;
+    s_synth_timbre_tgt = timbre;
+    s_synth_vib_tgt = vib_depth;
+    s_synth_wave = wi;
+    s_synth_active = (active && amp > 0.001f) ? 1 : 0;
+
+    if (s_synth_active && !prev && s_enabled && s_vol > 0) {
+        audio_wake();
+    }
+}
+
+void app_audio_synth_play_cue(float freq_hz, int ms, float amp) {
+    if (!s_enabled || s_vol <= 0 || ms <= 0 || amp <= 0.001f) {
+        return;
+    }
+    if (freq_hz < 80.0f) freq_hz = 80.0f;
+    if (freq_hz > 2400.0f) freq_hz = 2400.0f;
+    if (amp > 0.65f) amp = 0.65f;
+    int samples = (AUDIO_SR * ms) / 1000;
+    if (samples < 1) samples = 1;
+    s_cue_req_freq = freq_hz;
+    s_cue_req_amp = amp;
+    s_cue_req_samples = samples;
+    s_cue_req = 1;
+    audio_wake();
+}
+
+void app_audio_synth_stop(void) {
+    s_synth_active = 0;
+    s_synth_amp_tgt = 0.0f;
+    s_cue_req = 0;
 }

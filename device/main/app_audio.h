@@ -42,7 +42,8 @@ typedef enum {
     APP_SFX_ORB_BOOM,
     APP_SFX_WING_FLAP,
     APP_SFX_LEAD_SIZZLE,
-    APP_SFX_WYRM_EAT
+    APP_SFX_WYRM_EAT,
+    APP_SFX_THEREMIN_LOCK
 } AppSfx;
 
 typedef enum {
@@ -67,8 +68,17 @@ typedef enum {
     APP_BGM_DRAGON,
     APP_BGM_LEAD,
     APP_BGM_WYRM,
+    APP_BGM_THEREMIN,
     APP_BGM_COUNT
 } AppBgmTrack;
+
+typedef enum {
+    APP_SYNTH_WAVE_CLASSIC = 0,
+    APP_SYNTH_WAVE_CRYSTAL = 1,
+    APP_SYNTH_WAVE_ORGAN   = 2,
+    APP_SYNTH_WAVE_SYNTH   = 3,
+    APP_SYNTH_WAVE_COUNT   = 4
+} AppSynthWave;
 
 /* Initialisiert NVS-Tonstatus, ES8311-Codec (I2S) und den FreeRTOS-Audio-Task. */
 void app_audio_init(void);
@@ -97,3 +107,11 @@ int app_audio_is_music_active(void);
 
 /* Musik-Pegel relativ zur Nutzerlautstaerke (0..100 %, z. B. 28 beim Dimmen). */
 void app_audio_set_music_duck(int pct);
+
+/* Kontinuierlicher Echtzeit-Synthesizer (z. B. Aether-Theremin).
+ * exclusive=1 pausiert die BGM sauber, solange das Instrument aktiv ist. */
+void app_audio_synth_set_exclusive(int on);
+void app_audio_synth_set(int active, float freq_hz, float amp, float timbre,
+                         float vib_depth, AppSynthWave wave);
+void app_audio_synth_play_cue(float freq_hz, int ms, float amp);
+void app_audio_synth_stop(void);

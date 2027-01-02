@@ -47,6 +47,7 @@ const GAMES = [
   "pocket_orbs",
   "pocket_dragon",
   "pocket_wyrm",
+  "pocket_therem",
 ] as const;
 
 const GAME_SET = new Set<string>(GAMES);

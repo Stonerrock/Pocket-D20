@@ -536,8 +536,8 @@
                data-en="Web flashing requires HTTPS (GitHub Pages) or localhost."></div>
         </esp-web-install-button>
         <div class="ver"
-             data-de="Firmware v1.7.0 · 20 Spiele + Swipe-Down-Einstellungen · Bootloader + Partitionstabelle (6 MB/9 MB) + App (komplett gemergt)"
-             data-en="Firmware v1.7.0 · 20 Games + Swipe-Down Settings · Bootloader + Partition Table (6 MB/9 MB) + App (merged image)"></div>
+             data-de="Firmware v1.7.0 · 21 Spiele + Swipe-Down-Einstellungen · Bootloader + Partitionstabelle (6 MB/9 MB) + App (komplett gemergt)"
+             data-en="Firmware v1.7.0 · 21 Games + Swipe-Down Settings · Bootloader + Partition Table (6 MB/9 MB) + App (merged image)"></div>
       </div>
     </header>
 
@@ -701,9 +701,14 @@
            data-en="Round RPG snake with Touch or Tilt control, gold coins, bonus rubies, stone pillars &amp; Top-5 leaderboard."></p>
       </article>
       <article class="card">
+        <h2 data-de="Äther-Theremin" data-en="Aether Theremin"></h2>
+        <p data-de="Echtzeit-Theremin-Spiel &amp; Synth: steuere Tonhöhe &amp; Lautstärke per Berührung, Pitch-Bend/Vibrato &amp; Klangfarbe per Neigung (4 Wellenformen, Resonanz-Jagd &amp; Freies Spiel inkl. Luft-Modus)."
+           data-en="Real-time theremin game &amp; synth: control pitch &amp; volume by touch, pitch bend/vibrato &amp; timbre by tilt (4 waveforms, Resonance Hunt &amp; Free Play incl. Air mode)."></p>
+      </article>
+      <article class="card">
         <h2 data-de="Einstellungen, Swipe &amp; Sleep" data-en="Settings, Swipe &amp; Sleep"></h2>
-        <p data-de="Großes Swipe-Karussell, Swipe-Down-Einstellungen mit Spiel-Pause (DE/EN, Musik, Ton, Lautstärke &amp; Helligkeit), 3D-Neigungs-Nullpunkt, Light Sleep (Touch-Wake), 21 Musik-Loops, 41 SFX &amp; Akku-Anzeige."
-           data-en="Large swipe carousel, swipe-down Settings overlay with game pause (DE/EN, music, sound, volume &amp; brightness), 3D tilt zero calibration, light sleep (touch wake), 21 music loops, 41 SFX &amp; battery indicator."></p>
+        <p data-de="Großes Swipe-Karussell, Swipe-Down-Einstellungen mit Spiel-Pause (DE/EN, Musik, Ton, Lautstärke &amp; Helligkeit), 3D-Neigungs-Nullpunkt, Light Sleep (Touch-Wake), Echtzeit-Theremin-Synth, 22 Musik-Loops, 42 SFX &amp; Akku-Anzeige."
+           data-en="Large swipe carousel, swipe-down Settings overlay with game pause (DE/EN, music, sound, volume &amp; brightness), 3D tilt zero calibration, light sleep (touch wake), real-time theremin synth, 22 music loops, 42 SFX &amp; battery indicator."></p>
       </article>
     </section>
 
@@ -720,8 +725,8 @@
             data-en="The board reboots automatically after flashing and opens the <strong>Pocket D20</strong> launcher."></li>
       </ol>
       <div class="note"
-           data-de="<strong>Hinweis:</strong> Beim ersten Wechsel von einer anderen Firmware wird das neue 6 MB / 9 MB Partitionslayout geschrieben (vorhandene NVS-Daten können dabei gelöscht werden). Falls der Port nicht reagiert: <code>BOOT</code> gedrückt halten, USB-C einstecken, loslassen und erneut starten."
-           data-en="<strong>Note:</strong> Switching from another firmware writes the new 6 MB / 9 MB partition layout (existing NVS data may be erased). If the port doesn't respond: hold <code>BOOT</code>, plug in USB-C, release, and try again."></div>
+           data-de="<strong>Hinweis:</strong> Beim Update einer bestehenden Pocket-D20-Installation bleiben alle <strong>Highscores &amp; Einstellungen (NVS)</strong> erhalten, solange im Installer <em>Erase device</em> deaktiviert bleibt (Bootloader, Partitionstabelle &amp; App werden getrennt geflasht). Falls der Port nicht reagiert: <code>BOOT</code> gedrückt halten, USB-C einstecken, loslassen und erneut starten."
+           data-en="<strong>Note:</strong> When updating an existing Pocket D20 installation, all <strong>high scores &amp; settings (NVS)</strong> are preserved as long as <em>Erase device</em> stays unchecked (bootloader, partition table &amp; app are flashed separately). If the port doesn't respond: hold <code>BOOT</code>, plug in USB-C, release, and try again."></div>
     </section>
 
     <footer>
@@ -772,6 +777,7 @@
       { id: "pocket_orbs",   de: "Silberkugeln",         en: "Silver Orbs",      suffix: " P" },
       { id: "pocket_dragon", de: "Drachenflug",          en: "Dragon Flight",    suffix: " P" },
       { id: "pocket_wyrm",   de: "Lindwurm",             en: "Ouroboros",        suffix: " P" },
+      { id: "pocket_therem", de: "Äther-Theremin",       en: "Aether Theremin",  suffix: " P" },
     ];
     let cloudScores = {};
     let cloudOnline = false;
