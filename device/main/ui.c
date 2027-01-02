@@ -30,6 +30,7 @@
 #include "rune_orbs_app.h"
 #include "settings_app.h"
 #include "shufflepuck_app.h"
+#include "theremin_app.h"
 #include "tilt_pong_app.h"
 #include "unstable_orb_app.h"
 
@@ -60,6 +61,7 @@ static const AppDesc *const k_apps[] = {
     &k_dragon_flight_app,
     &k_lead_pouring_app,
     &k_lindwurm_app,
+    &k_theremin_app,
 };
 
 #define APP_COUNT ((int)(sizeof(k_apps) / sizeof(k_apps[0])))
@@ -85,6 +87,7 @@ static const AppBgmTrack k_app_bgm[APP_COUNT] = {
     APP_BGM_DRAGON,
     APP_BGM_LEAD,
     APP_BGM_WYRM,
+    APP_BGM_THEREMIN,
 };
 
 static const char *const k_app_nvs[APP_COUNT] = {
@@ -108,6 +111,7 @@ static const char *const k_app_nvs[APP_COUNT] = {
     "pocket_dragon", /* dragon_flight */
     NULL,            /* lead_pouring */
     "pocket_wyrm",   /* lindwurm */
+    "pocket_therem", /* theremin */
 };
 
 static int app_has_nvs_data(int idx) {
